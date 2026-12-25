@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { api, post, uid } from '../api.js'; import QuestionView from './QuestionView.jsx'; import { say, sfx, stop } from '../audio.js'; import { Wawa, Art, Logo } from '../art.jsx'; import { Icon, useLoad } from '../ui.jsx'; import { Confetti } from './Player.jsx';
+import { connectLive } from '#transport'; import { api, post, uid } from '../api.js'; import QuestionView from './QuestionView.jsx'; import { say, sfx, stop } from '../audio.js'; import { Wawa, Art, Logo } from '../art.jsx'; import { Icon, useLoad } from '../ui.jsx'; import { Confetti } from './Player.jsx';
 export function useLive(id) {
   const [st, setSt] = useState(null), [ev, setEv] = useState([]), [end, setEnd] = useState(false), [ok, setOk] = useState(true), [party, setParty] = useState(0);
-  useEffect(() => { if (!id) return; const s = new EventSource(`/api/live/${id}/stream`); s.addEventListener('state', e => { setSt(JSON.parse(e.data)); setOk(true); }); s.addEventListener('answer', e => setEv(x => [...x, JSON.parse(e.data)])); s.addEventListener('done', () => { setParty(p => p + 1); }); s.addEventListener('end', () => { setEnd(true); s.close(); }); s.onerror = () => setOk(false); s.onopen = () => setOk(true); return () => s.close(); }, [id]);
+  useEffect(() => { if (!id) return; return connectLive(id, { state:s => { setSt(s); setOk(true); }, answer:a => setEv(x => [...x, a]), done:() => setParty(p => p + 1), end:() => setEnd(true), ok:setOk }); }, [id]);
   return { st, ev, end, ok, party };
 }
 export const findAct = (content, id) => content?.days.flatMap(d => d.activities).find(a => a.id === id);

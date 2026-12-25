@@ -1,0 +1,1 @@
+import{E as e,st as t,ut as n,xt as r}from"./boot-Ywhj28lP.js";r();var i=e(),a=({skills:e})=>i.jsx(`span`,{className:`mini`,children:e.map((e,r)=>i.jsx(`i`,{className:`lvb`+(e.level??`x`),title:`${n[r].name}: ${e.level===null?`belum dinilai`:t[e.level]}`,children:n[r].short[0]},r))});export{a as t};

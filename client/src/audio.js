@@ -1,5 +1,5 @@
 // Mesin audio: satu elemen <audio> dipakai ulang (syarat iPhone), cache offline, antrean kunci, dan efek suara.
-import { audioFile, spoken } from '../../shared/keys.js';
+import { audioFile, spoken } from '../../shared/keys.js'; import { fetchFile } from '#transport';
 const CACHE = 'wsr-audio-1';
 export const conf = { voice:'lala', volume:1, speed:1, sfx:true };
 export const NARRATOR = { lala:'Kak Lala', bimo:'Kak Bimo' };
@@ -15,9 +15,10 @@ function unlock() {
   el.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; el.play().catch(() => {}); apply();
 }
 ['pointerdown', 'keydown', 'touchend'].forEach(t => window.addEventListener(t, unlock, { passive:true, capture:true }));
-const urlOf = (key, voice = conf.voice) => overrides[voice + '|' + key] ? '/api/asset/' + overrides[voice + '|' + key] : `/audio/${voice}/${audioFile(key)}.mp3`;
+const urlOf = (key, voice = conf.voice) => overrides[voice + '|' + key] ? '/asset/' + overrides[voice + '|' + key] : `${import.meta.env.BASE_URL}audio/${voice}/${audioFile(key)}.mp3`;
 async function blob(url) {
   const c = 'caches' in window ? await caches.open(CACHE).catch(() => null) : null, hit = await c?.match(url); if (hit) return hit.blob();
+  if (url.startsWith('/asset/')) { const b = await fetchFile(url); c?.put(url, new Response(b)).catch(() => {}); return b; }
   const r = await fetch(url); if (!r.ok || !/audio/.test(r.headers.get('content-type') || '')) throw new Error('kosong'); c?.put(url, r.clone()).catch(() => {}); return r.blob();
 }
 async function src(key) { const u = urlOf(key); if (!mem.has(u)) { if (mem.size > 150) { const k = mem.keys().next().value; URL.revokeObjectURL(mem.get(k)); mem.delete(k); } mem.set(u, URL.createObjectURL(await blob(u))); } return mem.get(u); }
@@ -37,7 +38,7 @@ export async function say(keys, gap = 160) {
 export async function downloadVoice(keys, onProgress) {
   let done = 0, fail = 0; const q = [...keys]; await Promise.all(Array.from({ length:6 }, async () => { while (q.length) { try { await blob(urlOf(q.pop())); } catch { fail++; } onProgress(++done, keys.length); } })); return fail;
 }
-export async function voiceCached(keys) { if (!('caches' in window)) return 0; const c = await caches.open(CACHE), have = new Set((await c.keys()).map(r => new URL(r.url).pathname)); return keys.filter(k => have.has(urlOf(k))).length; }
+export async function voiceCached(keys) { if (!('caches' in window)) return 0; const c = await caches.open(CACHE), have = new Set((await c.keys()).map(r => new URL(r.url).pathname)); return keys.filter(k => have.has(new URL(urlOf(k), location.href).pathname)).length; }
 /* efek suara */
 function tone(f, t, d, type = 'sine', v = .18) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = f; o.connect(g); g.connect(ctx.destination); const s = ctx.currentTime + t; g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v * conf.volume, s + .012); g.gain.exponentialRampToValueAtTime(.0001, s + d); o.start(s); o.stop(s + d + .02); }
 function clap(t, v) { const n = ctx.sampleRate * .05, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / n * 7); const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = 'bandpass'; f.frequency.value = 900 + Math.random() * 1100; f.Q.value = .8; g.gain.value = v * conf.volume; s.buffer = b; s.connect(f); f.connect(g); g.connect(ctx.destination); s.start(ctx.currentTime + t); }

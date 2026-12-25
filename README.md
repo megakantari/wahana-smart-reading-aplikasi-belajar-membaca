@@ -2,7 +2,18 @@
 
 Aplikasi belajar membaca eksklusif Wahana Edukasi. *Belajar Membaca Jadi Petualangan Seru!*
 
-## Menjalankan
+## Dua cara memakai
+
+| | Google (Apps Script + Spreadsheet) | Server sendiri (Node) |
+|---|---|---|
+| Tampilan | `docs/`, lewat GitHub Pages | `dist/` |
+| Server | `apps-script/Kode.gs` | `server/` |
+| Data | Google Spreadsheet dan Drive | SQLite |
+| Panduan | **[PANDUAN-APPS-SCRIPT.md](PANDUAN-APPS-SCRIPT.md)** | di bawah ini |
+
+Tampilannya sama. Datanya terpisah, jadi pilih salah satu.
+
+## Menjalankan server sendiri
 
 Butuh Node.js 22.
 
@@ -55,6 +66,9 @@ Delapan kemampuan dinilai dari jawaban, bukan dari jumlah tantangan selesai: ket
 
 ## Susunan kode
 
+- `apps-script/`: server versi Google. `Materi.gs` dibuat otomatis dari `shared/`.
+- `pages/`: halaman versi GitHub Pages. Setelah mengubah tampilan, jalankan `npm run build:gas`; `docs/config.js` tidak ditimpa.
+- Uji versi Google memakai tiruan layanan Google: `npm run test:gas` dan `npm run test:gas:e2e`.
 - `shared/`: kurikulum 32 hari, kosakata, teks. Dipakai server dan aplikasi.
 - `server/`: Express + SQLite. `mastery.js` penilaian, `auth.js` hak akses, `reports.js` PDF/Excel, `routes/` per peran.
 - `client/src/`: React. `learn/` mesin permainan dan mode mengajar, `student/`, `tutor/`, `parent/`, `admin/`.

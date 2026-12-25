@@ -8,7 +8,11 @@
     "build": "vite build && node tools/build-sw.mjs",
     "start": "node server/index.js",
     "dev": "vite",
-    "test:e2e": "node tests/e2e.mjs"
+    "test:e2e": "node tests/e2e.mjs",
+    "build:gas": "node tools/build-materi.mjs && vite build --mode gas && node tools/build-pages.mjs",
+    "test:gas": "node --test tests/gas.test.mjs",
+    "test:gas:e2e": "node tests/gas-e2e.mjs",
+    "kode:gas": "node tools/siap-tempel.mjs"
   },
   "author": "Wahana Edukasi",
   "license": "UNLICENSED",

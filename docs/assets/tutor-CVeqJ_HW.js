@@ -1,0 +1,1 @@
+import{E as e,gt as r,ht as a,t,xt as i}from"./boot-Ywhj28lP.js";import{n}from"./Tutor-D2csss4f.js";i();var o=e();t({roles:[`tutor`],router:1,view:e=>o.jsx(r,{children:o.jsx(a,{path:`/tutor/*`,element:o.jsx(n,{...e})})})});

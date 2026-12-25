@@ -1,5 +1,6 @@
 // Ilustrasi asli Wahana Smart Reading: SVG digambar dalam kode agar ringan, tajam, dan tersedia offline. Kanvas 100x100, cahaya dari kiri atas.
 import React, { memo } from 'react';
+import { useFile } from '#transport';
 const K = '#4a2c12', W = '#fff', Y = '#ffc91f', O = '#ff8f2b', R = '#f0544f', B = '#3fb2ee', G = '#5cc06a', N = '#a9683a', S = '#ffd9b3';
 const e = (x, y, a, b, f, z = '') => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" ${z}/>`, c = (x, y, r, f, z) => e(x, y, r, r, f, z);
 const r = (x, y, w, h, q, f, z = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${q}" fill="${f}" ${z}/>`;
@@ -107,10 +108,11 @@ ART.kunci = r(24, 44, 52, 42, 10, Y) + l('M34 44V30Q34 14 50 14Q66 14 66 30V44',
 ART.koin = c(50, 50, 40, '#f0a400') + c(50, 48, 36, Y) + c(50, 48, 27, '#ffdb63') + p('M50 28L68 38V58L50 68L32 58V38Z', '#f0a400') + tx('W', 50, 56, 22);
 ART.piala = sh() + l('M26 26Q6 26 12 44Q18 56 32 54M74 26Q94 26 88 44Q82 56 68 54', '#f0a400', 6) + p('M24 12H76Q78 60 50 62Q22 60 24 12', Y) + p('M62 12H76Q78 60 50 62Q66 48 62 12', '#f0a400') + r(45, 58, 10, 18, 2, '#f0a400') + r(30, 74, 40, 14, 5, N) + face(48, 34, 9);
 
+export function RemoteImg({ path, ...p }) { const u = useFile(path); return <img src={u || undefined} {...p} />; }
 let overrides = {}; export const setImageOverrides = o => { overrides = o || {}; };
 export const Art = memo(function Art({ name, size = '100%', className = '', label }) {
   const a = label === undefined ? name?.replace(/_/g, ' ') : label;
-  if (overrides[name]) return <img src={'/api/asset/' + overrides[name]} alt={a} className={'art ' + className} style={{ width:size, height:size, objectFit:'contain' }} />;
+  if (overrides[name]) return <RemoteImg path={'/asset/' + overrides[name]} alt={a} className={'art ' + className} style={{ width:size, height:size, objectFit:'contain' }} />;
   return <svg viewBox="0 0 100 100" className={'art ' + className} style={{ width:size, height:size }} role={a ? 'img' : undefined} aria-label={a || undefined} aria-hidden={a ? undefined : true} dangerouslySetInnerHTML={{ __html:ART[name] || ART.bintang }} />;
 });
 // Maskot Wawa dengan suasana hati berbeda
