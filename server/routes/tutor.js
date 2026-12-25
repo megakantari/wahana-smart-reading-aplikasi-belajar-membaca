@@ -1,0 +1,57 @@
+import { Router } from 'express'; import { get, all, run, insert, now, localDate, notify, parentsOf, tx, audit } from '../db.js'; import { h, need, own, valid, Err, tutorStudentIds, canSee } from '../auth.js';
+import { recordRun, skillMap, dayStatus, refresh, advance, recommend, practice, publicQuestion } from '../mastery.js'; import { SKILLS, PHASES, phaseOf } from '../../shared/vocab.js'; import { upload, store } from './common.js'; import { push, meetingFor } from './live.js';
+export const r = Router(); r.use(need('tutor'));
+const mine = u => { const ids = tutorStudentIds(u.id); return ids.length ? all(`SELECT s.id,s.nickname,u.name,s.avatar,s.photo_id,s.unlocked_day,s.level_locked,s.consent_at,s.consent_photo,s.completed_at,c.name class_name,(SELECT MAX(finished_at) FROM activity_runs WHERE student_id=s.id) last_at,(SELECT COUNT(*) FROM student_progress WHERE student_id=s.id) done,(SELECT summary FROM tutor_notes WHERE student_id=s.id ORDER BY id DESC LIMIT 1) last_note FROM students s JOIN users u ON u.id=s.id LEFT JOIN classes c ON c.id=s.class_id WHERE u.active=1 AND s.id IN(${ids.map(() => '?')}) ORDER BY s.nickname`, ...ids) : []; };
+const SCH = 'SELECT s.*,c.name class_name,st.nickname student_name,(SELECT id FROM meetings WHERE schedule_id=s.id ORDER BY id DESC LIMIT 1) meeting_id FROM schedules s LEFT JOIN classes c ON c.id=s.class_id LEFT JOIN students st ON st.id=s.student_id WHERE s.tutor_id=?';
+r.get('/dashboard', h(req => {
+  const st = mine(req.user).map(s => { const sk = skillMap(s.id), rec = recommend(s.id); return { ...s, land:phaseOf(s.unlocked_day).land, skills:sk.map(k => ({ id:k.skill, level:k.level, score:k.score })), focus:rec.focusName, needs:rec.needsPractice, reason:rec.reason, day:dayStatus(s.id, s.unlocked_day) }; });
+  return { today:localDate(), schedules:all(SCH + ' AND s.date=? ORDER BY start_time', req.user.id, localDate()), students:st, open:get('SELECT id,started_at FROM meetings WHERE tutor_id=? AND ended_at IS NULL ORDER BY id DESC LIMIT 1', req.user.id) || null,
+    recent:all(`SELECT r.finished_at,r.stars,r.total,r.first_try,s.nickname,s.id student_id,COALESCE(a.title,'Latihan Pintar') title FROM activity_runs r JOIN students s ON s.id=r.student_id LEFT JOIN learning_activities a ON a.id=r.activity_id WHERE r.finished_at IS NOT NULL AND r.student_id IN(${st.map(s => s.id).join(',') || 0}) ORDER BY r.finished_at DESC LIMIT 12`) };
+}));
+r.get('/schedules', h(req => all(SCH + ' ORDER BY s.date DESC,s.start_time LIMIT 200', req.user.id)));
+r.get('/meetings', h(req => all(`SELECT m.id,m.started_at,m.ended_at,(SELECT GROUP_CONCAT(s.nickname,', ') FROM attendance a JOIN students s ON s.id=a.student_id WHERE a.meeting_id=m.id) students,(SELECT COUNT(*) FROM activity_runs WHERE meeting_id=m.id AND finished_at IS NOT NULL) activities,(SELECT COUNT(*) FROM tutor_notes WHERE meeting_id=m.id) reports FROM meetings m WHERE m.tutor_id=? ORDER BY m.id DESC LIMIT 200`, req.user.id)));
+r.post('/meetings', h(req => {
+  const v = valid(req.body, { students:['ids', { req:1, label:'Siswa' }], schedule_id:['int', {}] }); if (!v.students.length) throw new Err(422, 'Pilih minimal satu siswa.');
+  if (v.students.some(s => !canSee(req.user, s))) throw new Err(404, 'Siswa tidak ditemukan.');
+  const no = v.students.map(s => get('SELECT nickname,consent_at FROM students WHERE id=?', s)).filter(s => !s.consent_at); if (no.length) throw new Err(422, `Persetujuan orang tua belum ada untuk: ${no.map(s => s.nickname).join(', ')}.`);
+  if (v.schedule_id && !get('SELECT 1 FROM schedules WHERE id=? AND tutor_id=?', v.schedule_id, req.user.id)) throw new Err(404, 'Jadwal tidak ditemukan.');
+  if (get('SELECT 1 FROM meetings WHERE tutor_id=? AND ended_at IS NULL', req.user.id)) throw new Err(409, 'Masih ada pertemuan yang berjalan. Selesaikan dahulu.');
+  return tx(() => { const id = insert('meetings', { tutor_id:req.user.id, schedule_id:v.schedule_id || null, started_at:now() }); v.students.forEach(s => insert('attendance', { meeting_id:id, student_id:s })); return { id }; });
+}));
+r.get('/meetings/:id', h(req => { const m = meetingFor(req.user, req.params.id); return { ...m, students:all('SELECT s.id,s.nickname,s.avatar,a.status FROM attendance a JOIN students s ON s.id=a.student_id WHERE a.meeting_id=?', m.id), runs:all('SELECT r.student_id,r.total,r.first_try,r.stars,a.title,a.day_id day FROM activity_runs r JOIN learning_activities a ON a.id=r.activity_id WHERE r.meeting_id=? AND r.finished_at IS NOT NULL ORDER BY r.finished_at', m.id), notes:all('SELECT * FROM tutor_notes WHERE meeting_id=?', m.id) }; }));
+const NOTE = { summary:['text', { req:1, min:5, max:2000, label:'Catatan pembelajaran' }], strengths:['text', { max:1000 }], needs:['text', { max:1000 }], home:['text', { max:1500 }], score:['int', { min:0, max:100, label:'Nilai' }], shared:['bool'] };
+function addNote(u, sid, b, meeting_id = null) { const v = valid(b, NOTE), id = insert('tutor_notes', { student_id:sid, tutor_id:u.id, meeting_id, summary:v.summary, strengths:v.strengths || '', needs:v.needs || '', home:v.home || '', score:v.score ?? null, shared:v.shared || 0, created_at:now() }); if (v.shared) shareNote(u, sid); return id; }
+const shareNote = (u, sid) => parentsOf(sid).forEach(p => notify(p.id, `Laporan baru tentang ${get('SELECT nickname n FROM students WHERE id=?', sid).n}`, `Dari ${u.name}.`, `/ortu/laporan?anak=${sid}`));
+r.post('/meetings/:id/end', h(req => {
+  const m = meetingFor(req.user, req.params.id); if (m.ended_at) throw new Err(409, 'Pertemuan sudah selesai.');
+  tx(() => { for (const [sid, s] of Object.entries(req.body.attendance || {})) { if (!['hadir', 'izin', 'sakit', 'alpa'].includes(s)) throw new Err(422, 'Status kehadiran tidak sah.'); run('UPDATE attendance SET status=? WHERE meeting_id=? AND student_id=?', s, m.id, sid); }
+    for (const n of req.body.notes || []) { if (!get('SELECT 1 FROM attendance WHERE meeting_id=? AND student_id=?', m.id, n.student_id)) throw new Err(404, 'Siswa tidak ada di pertemuan ini.'); addNote(req.user, +n.student_id, n, m.id); }
+    run('UPDATE meetings SET ended_at=? WHERE id=?', now(), m.id); if (m.schedule_id) run("UPDATE schedules SET status='selesai' WHERE id=?", m.schedule_id); });
+  push(m.id, 'end', {}); return { ok:1 };
+}));
+r.post('/students/:sid/notes', own, h(req => ({ id:addNote(req.user, +req.params.sid, req.body) })));
+r.put('/notes/:id/share', h(req => { const n = get('SELECT * FROM tutor_notes WHERE id=? AND tutor_id=?', req.params.id, req.user.id); if (!n) throw new Err(404, 'Catatan tidak ditemukan.'); const s = req.body.shared ? 1 : 0; run('UPDATE tutor_notes SET shared=? WHERE id=?', s, n.id); if (s && !n.shared) shareNote(req.user, n.student_id); return { ok:1 }; }));
+r.delete('/notes/:id', h(req => { if (!run('DELETE FROM tutor_notes WHERE id=? AND tutor_id=?', req.params.id, req.user.id).changes) throw new Err(404, 'Catatan tidak ditemukan.'); return { ok:1 }; }));
+r.post('/students/:sid/assess', own, h(req => { const v = valid(req.body, { skill:['text', { req:1 }], level:['int', { min:0, max:3 }], note:['text', { max:500 }] }); if (!SKILLS.some(s => s.id === v.skill)) throw new Err(422, 'Kemampuan tidak dikenal.'); const sid = +req.params.sid; insert('assessments', { student_id:sid, kind:'tutor', skill:v.skill, level:v.level ?? null, note:v.note || '', tutor_id:req.user.id, created_at:now() }); audit(req.user, 'menilai', 'siswa', sid, `${v.skill}: ${v.level ?? 'otomatis'}`); refresh(sid); return { events:advance(sid) }; }));
+r.put('/students/:sid/level', own, h(req => { const v = valid(req.body, { unlocked_day:['int', { min:1, max:32, label:'Hari' }], level_locked:['bool'] }), sid = +req.params.sid; if (v.unlocked_day) run('UPDATE students SET unlocked_day=? WHERE id=?', v.unlocked_day, sid); if (v.level_locked !== undefined) run('UPDATE students SET level_locked=? WHERE id=?', v.level_locked, sid); audit(req.user, 'mengatur level', 'siswa', sid, v); return get('SELECT unlocked_day,level_locked FROM students WHERE id=?', sid); }));
+r.get('/students/:sid/practice', own, h(req => practice(+req.params.sid)));
+// Tes kemampuan awal: tiga soal per kemampuan, berurutan dari yang termudah.
+r.get('/placement', h(() => SKILLS.map((k, i) => ({ skill:k.id, name:k.name, questions:all(`SELECT q.* FROM questions q JOIN learning_activities a ON a.id=q.activity_id WHERE q.skill=? AND q.scored=1 AND q.kind='pilih' AND a.active=1 AND a.type<>'kilat' AND a.type<>'evaluasi' AND a.day_id BETWEEN ? AND ? ORDER BY RANDOM() LIMIT 40`, k.id, i * 4 + 1, i * 4 + 4).filter((q, n, a) => a.findIndex(x => x.item === q.item) === n || i > 6).slice(0, 4).map(publicQuestion) }))));
+r.post('/students/:sid/placement', own, h(req => {
+  const sid = +req.params.sid, res = req.body.results; if (!Array.isArray(res) || !res.length) throw new Err(422, 'Hasil tes kosong.');
+  recordRun(sid, { id:req.body.id, activity_id:null, started_at:req.body.started_at, answers:req.body.answers || [] }, { via:'tes_awal', finish:false });
+  return tx(() => {
+    run('UPDATE activity_runs SET finished_at=? WHERE id=?', now(), req.body.id);
+    const by = Object.fromEntries(all('SELECT skill,COUNT(*) n,SUM(correct) ok FROM answers WHERE run_id=? AND attempt=1 GROUP BY skill', req.body.id).map(x => [x.skill, x]));
+    let first = SKILLS.findIndex(k => !by[k.id] || by[k.id].ok / by[k.id].n < .7); if (first < 0) first = 7;
+    for (const k of SKILLS) if (by[k.id]) { const sc = Math.round(100 * by[k.id].ok / by[k.id].n); insert('assessments', { student_id:sid, kind:'awal', skill:k.id, score:sc, level:sc >= 90 ? 2 : sc >= 70 ? 2 : sc >= 50 ? 1 : 0, tutor_id:req.user.id, created_at:now() }); }
+    const day = first * 4 + 1; run('UPDATE students SET start_day=?,unlocked_day=? WHERE id=?', day, day, sid); refresh(sid); audit(req.user, 'tes awal', 'siswa', sid, `mulai hari ${day}`);
+    return { day, land:PHASES[first].land, goal:PHASES[first].goal, scores:by };
+  });
+}));
+r.post('/students/:sid/media', own, upload.single('file'), h(req => {
+  const sid = +req.params.sid, v = valid(req.body, { caption:['text', { max:300 }], shared:['bool'] }); if (!get('SELECT consent_photo c FROM students WHERE id=?', sid).c) throw new Err(403, 'Orang tua belum menyetujui dokumentasi foto untuk anak ini.');
+  const id = insert('media', { student_id:sid, uploader_id:req.user.id, kind:'dokumentasi', ...store(req.file, 'image'), caption:v.caption || '', shared:v.shared || 0, created_at:now() }); if (v.shared) parentsOf(sid).forEach(p => notify(p.id, 'Foto kegiatan belajar baru', v.caption || '', `/ortu/laporan?anak=${sid}`)); return { id };
+}));
+r.delete('/media/:id', h(req => { if (!run("DELETE FROM media WHERE id=? AND uploader_id=? AND kind='dokumentasi'", req.params.id, req.user.id).changes) throw new Err(404, 'Foto tidak ditemukan.'); return { ok:1 }; }));
+r.get('/threads', h(req => { const ids = tutorStudentIds(req.user.id); return ids.length ? all(`SELECT sp.student_id,s.nickname,s.avatar,u.id other,u.name,(SELECT body FROM messages m WHERE m.student_id=sp.student_id AND m.parent_id=u.id AND m.tutor_id=? ORDER BY id DESC LIMIT 1) last,(SELECT COUNT(*) FROM messages m WHERE m.student_id=sp.student_id AND m.parent_id=u.id AND m.tutor_id=? AND m.sender_id=u.id AND read_at IS NULL) unread FROM student_parent sp JOIN students s ON s.id=sp.student_id JOIN users u ON u.id=sp.parent_id WHERE sp.student_id IN(${ids.join(',')}) ORDER BY unread DESC,s.nickname`, req.user.id, req.user.id) : []; }));

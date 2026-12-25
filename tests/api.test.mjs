@@ -1,0 +1,95 @@
+import test, { after, before } from 'node:test'; import assert from 'node:assert/strict'; import { spawn } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import crypto from 'node:crypto';
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wsr-')), port = 4000 + Math.floor(Math.random() * 2000), U = `http://localhost:${port}`; let srv;
+class C { async r(m, p, body, raw) { const h = { 'x-wsr':'1', cookie:this.c || '' }; let b; if (body instanceof FormData) b = body; else if (body) { h['content-type'] = 'application/json'; b = JSON.stringify(body); } const x = await fetch(U + '/api' + p, { method:m, headers:h, body:b }); const s = x.headers.getSetCookie().at(-1); if (s) this.c = s.split(';')[0]; if (raw) return x; return { s:x.status, d:await x.json().catch(() => null) }; } get(p) { return this.r('GET', p); } post(p, b = {}) { return this.r('POST', p, b); } put(p, b = {}) { return this.r('PUT', p, b); } del(p, b = {}) { return this.r('DELETE', p, b); }
+  async login(u, p) { const r = await this.post('/login', { username:u, password:p }); assert.equal(r.s, 200, JSON.stringify(r.d)); return this; } }
+const ok = r => { assert.ok(r.s < 300, `status ${r.s}: ${JSON.stringify(r.d)}`); return r.d; };
+const A = new C(), T1 = new C(), T2 = new C(), P1 = new C(), P2 = new C(), S1 = new C(), S2 = new C(), B2 = new C(), id = {}; let content;
+const start = async () => { srv = spawn('node', ['server/index.js'], { env:{ ...process.env, DATA_DIR:dir, PORT:port, SETUP_CODE:'123456' }, stdio:['ignore', 'ignore', 'inherit'] }); for (let i = 0; i < 80; i++) { try { if ((await fetch(U + '/healthz')).ok) return; } catch {} await new Promise(r => setTimeout(r, 100)); } throw new Error('server tidak hidup'); };
+before(start); after(() => { srv.kill(); fs.rmSync(dir, { recursive:true, force:true }); });
+const play = (a, right = () => true) => ({ id:crypto.randomUUID(), activity_id:a.id, started_at:new Date().toISOString(), finished_at:new Date().toISOString(), answers:a.questions.filter(q => q.scored).flatMap((q, i) => { const items = q.pairs ? q.pairs.map(p => p.item) : [q.item]; return items.flatMap(item => { const g = right(i), one = (attempt, good) => ({ cid:crypto.randomUUID(), q:q.id, item, attempt, given:good ? q.ans || 'salah:0' : 'zz', correct:good, ms:1500, at:new Date().toISOString() }); return g ? [one(1, true)] : [one(1, false), one(2, true)]; }); }) });
+
+test('penyiapan pertama dilindungi kode dan hanya sekali', async () => {
+  const b = { name:'Admin Pusat', username:'admin', password:'rahasia-admin', branch:'Cabang Satu' };
+  assert.equal((await A.post('/setup', { ...b, code:'000000' })).s, 403); ok(await A.post('/setup', { ...b, code:'123456' })); assert.equal((await new C().post('/setup', { ...b, code:'123456' })).s, 409);
+});
+test('admin membuat cabang, tutor, orang tua, kelas, siswa', async () => {
+  id.b1 = ok(await A.get('/admin/branches'))[0].id; id.b2 = ok(await A.post('/admin/branches', { name:'Cabang Dua', active:true })).id;
+  for (const [k, role, b] of [['t1', 'tutor', 'b1'], ['t2', 'tutor', 'b1'], ['p1', 'parent', 'b1'], ['p2', 'parent', 'b1'], ['adm2', 'admin', 'b2']]) id[k] = ok(await A.post('/admin/users', { role, name:'Nama ' + k, username:'u' + k, password:'awal-12345', branch_id:id[b] })).id;
+  id.c1 = ok(await A.post('/admin/classes', { name:'Kelas Lebah', branch_id:id.b1, tutor_id:id.t2, capacity:8, active:true })).id;
+  id.s1 = ok(await A.post('/admin/users', { role:'student', name:'Alya Putri', nickname:'Alya', username:'alya', password:'bola123', branch_id:id.b1, parents:[id.p1], tutors:[id.t1] })).id;
+  id.s2 = ok(await A.post('/admin/users', { role:'student', name:'Raka', nickname:'Raka', username:'raka', password:'kuda123', branch_id:id.b1, parents:[id.p1, id.p2], class_id:id.c1, consent:true })).id;
+  id.s3 = ok(await A.post('/admin/users', { role:'student', name:'Dua', nickname:'Dua', username:'dua', password:'sapi123', branch_id:id.b2, parents:[], consent:true })).id;
+});
+test('validasi formulir', async () => {
+  const bad = await A.post('/admin/users', { role:'tutor', name:'', username:'a b', password:'123' }); assert.equal(bad.s, 422); assert.deepEqual(Object.keys(bad.d.fields).sort(), ['name', 'password', 'username']);
+  assert.equal((await A.post('/admin/users', { role:'tutor', name:'X', username:'UT1', password:'awal-12345', branch_id:id.b1 })).s, 422, 'nama pengguna kembar');
+  assert.equal((await A.post('/admin/schedules', { tutor_id:id.t1, student_id:id.s1, date:'2027-02-01', start_time:'10:00', end_time:'09:00' })).s, 422);
+});
+test('kata sandi awal wajib diganti dan tersimpan sebagai hash', async () => {
+  await T1.login('ut1', 'awal-12345'); assert.equal((await T1.get('/tutor/dashboard')).d.code, 'ganti_sandi');
+  for (const [c, u] of [[T1, 'ut1'], [T2, 'ut2'], [P1, 'up1'], [P2, 'up2'], [B2, 'uadm2']]) { await c.login(u, 'awal-12345'); ok(await c.put('/me/password', { old:'awal-12345', password:'baru-12345' })); await c.login(u, 'baru-12345'); }
+  const raw = fs.readFileSync(path.join(dir, 'wahana.db')).toString('latin1') + (fs.existsSync(path.join(dir, 'wahana.db-wal')) ? fs.readFileSync(path.join(dir, 'wahana.db-wal')).toString('latin1') : ''); assert.ok(!raw.includes('baru-12345')); assert.ok(raw.includes('scrypt$'));
+});
+test('setiap peran hanya melihat bagiannya', async () => {
+  await S1.login('alya', 'bola123'); await S2.login('raka', 'kuda123');
+  assert.equal((await new C().get('/admin/dashboard')).s, 401); for (const c of [T1, P1, S1]) assert.equal((await c.get('/admin/dashboard')).s, 403); assert.equal((await S1.get('/tutor/dashboard')).s, 403); assert.equal((await T1.get('/parent/children')).s, 403);
+  assert.equal((await T1.get(`/students/${id.s1}/summary`)).s, 200); assert.equal((await T1.get(`/students/${id.s2}/summary`)).s, 404, 'tutor lain'); assert.equal((await T2.get(`/students/${id.s2}/summary`)).s, 200, 'tutor kelas');
+  assert.equal((await P2.get(`/students/${id.s1}/summary`)).s, 404, 'bukan anaknya'); assert.equal((await S1.get(`/students/${id.s2}/summary`)).s, 404, 'siswa lain'); assert.equal(ok(await P1.get('/parent/children')).length, 2, 'multi-anak'); assert.equal((await S1.get(`/students/${id.s1}/notes`)).s, 403);
+  for (const p of [`/tutor/students/${id.s2}/notes`, `/tutor/students/${id.s2}/assess`]) assert.equal((await T1.post(p, { summary:'coba coba', skill:'huruf', level:3 })).s, 404);
+});
+test('admin cabang tidak melihat cabang lain dan tidak bisa mengubah program', async () => {
+  assert.deepEqual(ok(await B2.get('/admin/users?role=student')).map(s => s.username), ['dua']); assert.equal((await B2.get(`/students/${id.s1}/summary`)).s, 404); assert.equal((await B2.put(`/admin/users/${id.s1}/active`, { active:false })).s, 404); assert.equal((await B2.put('/admin/settings', {})).s, 403); assert.equal((await B2.post('/admin/backups')).s, 403);
+  assert.equal(ok(await B2.get('/admin/dashboard')).students, 1);
+});
+test('perlindungan CSRF', async () => { const r = await fetch(U + '/api/logout', { method:'POST', headers:{ cookie:A.c } }); assert.equal(r.status, 403); });
+test('anak belum bisa belajar sebelum ada persetujuan orang tua', async () => {
+  content = ok(await S1.get('/content')); assert.equal(content.days.length, 32); for (const d of content.days) assert.ok(d.activities.length >= 6 && d.activities.length <= 10, 'hari ' + d.day);
+  const r = play(content.days[0].activities[1]); assert.equal(ok(await S1.post('/student/runs', { runs:[r] })).results[0].code, 'persetujuan'); assert.equal((await P1.post(`/parent/children/${id.s1}/play`)).s, 403);
+  assert.equal((await P2.post(`/parent/children/${id.s1}/consent`, { data:true })).s, 404); ok(await P1.post(`/parent/children/${id.s1}/consent`, { data:true, photo:true }));
+});
+test('jawaban dinilai ulang di server, tersimpan sekali, dan bertahan setelah masuk lagi', async () => {
+  const a = content.days[0].activities[1], r = play(a); r.answers[0].given = 'z'; // klaim benar padahal salah
+  const x = ok(await S1.post('/student/runs', { runs:[r] })).results[0]; assert.equal(x.first, r.answers.length - 1); const again = ok(await S1.post('/student/runs', { runs:[r] })).results[0]; assert.ok(again.repeat);
+  assert.match(ok(await S1.post('/student/runs', { runs:[play(content.days[4].activities[1])] })).results[0].error, /belum terbuka/); assert.match(ok(await S1.post('/student/runs', { runs:[{ ...play(a), answers:[] }] })).results[0].error, /belum/);
+  await S1.post('/logout'); assert.equal((await S1.get('/student/state')).s, 401); await S1.login('alya', 'bola123'); const st = ok(await S1.get('/student/state')); assert.equal(st.done, 1); assert.ok(st.stars >= 1 && st.student.coins > 0);
+  const log = ok(await P1.get(`/students/${id.s1}/runs/${r.id}`)); assert.equal(log.length, r.answers.length); assert.equal(log[0].correct, 0); assert.equal(log[0].ms, 1500);
+});
+test('hari berikutnya terbuka karena kemampuan, bukan sekadar selesai', async () => {
+  for (const a of content.days[0].activities) ok(await S2.post('/student/runs', { runs:[play(a, () => false)] })); let st = ok(await S2.get('/student/state')); assert.equal(st.done, 8); assert.equal(st.student.unlocked_day, 1, 'selesai semua tapi banyak keliru'); assert.equal(st.today.why, 'ketepatan'); assert.equal(st.skills[0].level, 0); assert.ok(st.practice.questions.length >= 5, 'latihan pintar'); assert.ok(st.recommend.needsPractice);
+  for (const a of content.days[0].activities) ok(await S2.post('/student/runs', { runs:[play(a)] })); st = ok(await S2.get('/student/state')); assert.equal(st.student.unlocked_day, 2); assert.equal(st.skills[0].level, 2, 'belum Mahir bila baru mengenal sedikit huruf'); assert.ok(ok(await P2.get('/notifications')).some(n => /hari ke-1/.test(n.title)));
+});
+test('tutor: tes awal, kunci level, penilaian, catatan, foto', async () => {
+  const tp = ok(await T1.get('/tutor/placement')); assert.equal(tp.length, 8); assert.ok(tp.every(t => t.questions.length >= 3), JSON.stringify(tp.map(t => t.questions.length)));
+  const ans = tp.slice(0, 4).flatMap((t, k) => t.questions.map(q => ({ cid:crypto.randomUUID(), q:q.id, item:q.item, attempt:1, given:k < 3 ? q.ans : 'x', ms:900 }))); const r = ok(await T1.post(`/tutor/students/${id.s1}/placement`, { id:'tes-' + crypto.randomUUID(), answers:ans, results:[1] })); assert.equal(r.day, 13, 'huruf, bunyi, suku kata lulus: mulai Jembatan Kata');
+  assert.equal(ok(await T1.put(`/tutor/students/${id.s1}/level`, { level_locked:true })).level_locked, 1); ok(await T1.post(`/tutor/students/${id.s1}/assess`, { skill:'gabung', level:3 })); const s = ok(await T1.get(`/students/${id.s1}/summary`)).skills[3]; assert.equal(s.level, 3); assert.equal(s.by, 'tutor'); ok(await T1.put(`/tutor/students/${id.s1}/level`, { level_locked:false }));
+  const n = ok(await T1.post(`/tutor/students/${id.s1}/notes`, { summary:'Catatan pribadi tutor', shared:false })).id; assert.equal(ok(await P1.get(`/students/${id.s1}/notes`)).length, 0, 'catatan pribadi tersembunyi'); assert.equal((await T2.put(`/tutor/notes/${n}/share`, { shared:true })).s, 404); ok(await T1.put(`/tutor/notes/${n}/share`, { shared:true })); assert.equal(ok(await P1.get(`/students/${id.s1}/notes`)).length, 1);
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'), f = (b, sh) => { const x = new FormData(); x.append('shared', sh); x.append('caption', 'Baca'); x.append('file', new Blob([b]), 'a.png'); return x; };
+  assert.equal((await T1.post(`/tutor/students/${id.s1}/media`, f(Buffer.from('<svg onload=alert(1)>'), 1))).s, 422, 'berkas bukan foto'); const m = ok(await T1.post(`/tutor/students/${id.s1}/media`, f(png, 0))).id; assert.equal((await P1.r('GET', '/media/' + m, null, true)).status, 404, 'belum dibagikan'); const m2 = ok(await T1.post(`/tutor/students/${id.s1}/media`, f(png, 1))).id; assert.equal((await P1.r('GET', '/media/' + m2, null, true)).status, 200); for (const c of [P2, T2, S1, new C()]) assert.ok((await c.r('GET', '/media/' + m2, null, true)).status >= 401);
+  assert.equal((await T2.post(`/tutor/students/${id.s2}/media`, f(png, 1))).s, 403, 'tanpa izin foto');
+});
+test('mode mengajar: giliran, jawaban, laporan pertemuan', async () => {
+  assert.equal((await T1.post('/tutor/meetings', { students:[id.s2] })).s, 404); const m = ok(await T2.post('/tutor/meetings', { students:[id.s2] })).id; assert.equal((await T1.get('/live/' + m)).s, 404); assert.equal((await S1.get('/live/' + m)).s, 404); assert.equal(ok(await S2.get('/student/state')).live.id, m);
+  const a = content.days[1].activities[1]; ok(await T2.put(`/live/${m}/state`, { activity:a.id, q:0, turn:id.s2 })); assert.equal((await S2.put(`/live/${m}/state`, {})).s, 403);
+  const es = await fetch(`${U}/api/live/${m}/stream`, { headers:{ cookie:S2.c } }), rd = es.body.getReader(); assert.match(new TextDecoder().decode((await rd.read()).value), new RegExp(`"activity":${a.id}`)); rd.cancel();
+  for (const [i, x] of play(a).answers.entries()) ok(await (i % 2 ? S2 : T2).post(`/live/${m}/answer`, { student_id:id.s2, answers:[x] })); const f = ok(await T2.post(`/live/${m}/finish-activity`)); assert.equal(f[0].stars, 3);
+  ok(await T2.post(`/tutor/meetings/${m}/end`, { attendance:{ [id.s2]:'hadir' }, notes:[{ student_id:id.s2, summary:'Raka lancar hari ini', home:'Baca kartu huruf', score:90, shared:true }] })); assert.equal(ok(await P2.get(`/students/${id.s2}/notes`))[0].score, 90); assert.equal((await T2.post(`/live/${m}/answer`, { student_id:id.s2, answers:[] })).s, 409); assert.equal(ok(await T2.get('/tutor/meetings/' + m)).students[0].status, 'hadir');
+});
+test('pesan hanya antara orang tua dan tutor yang terhubung', async () => { ok(await P1.post(`/messages/${id.s1}/${id.t1}`, { body:'Halo Bu' })); assert.equal(ok(await T1.get(`/messages/${id.s1}/${id.p1}`))[0].body, 'Halo Bu'); assert.equal((await P1.post(`/messages/${id.s1}/${id.t2}`, { body:'x' })).s, 404); assert.equal((await P2.get(`/messages/${id.s1}/${id.t1}`)).s, 404); assert.equal((await S1.get(`/messages/${id.s1}/${id.t1}`)).s, 403); });
+test('jadwal: bentrok ditolak, berulang tiap minggu', async () => { const s = { tutor_id:id.t1, student_id:id.s1, date:'2027-03-01', start_time:'09:00', end_time:'10:00' }; assert.equal(ok(await A.post('/admin/schedules', { ...s, weeks:3 })).count, 3); assert.equal((await A.post('/admin/schedules', { ...s, start_time:'09:30', end_time:'10:30' })).s, 409); assert.equal(ok(await P1.get(`/students/${id.s1}/schedules`)).length, 3); });
+test('tantangan buatan admin sampai ke siswa', async () => { const r = ok(await A.post('/admin/activities', { day_id:1, title:'Uji', instruction:'Pilih yang benar', kind:'pilih', skill:'huruf', questions:[{ ask:'Mana huruf A?', answer:'a', wrong:['b', 'c'], img:'apel' }] })); const c = ok(await S2.get('/content')).days[0].activities.at(-1); assert.equal(c.id, r.id); ok(await S2.post('/student/runs', { runs:[play(c)] })); assert.equal((await A.del('/admin/activities/' + r.id)).s, 409, 'sudah dikerjakan'); assert.ok(ok(await A.get('/admin/audio?voice=lala&missing=1')).rows.some(x => x.text === 'Mana huruf A?')); assert.equal((await A.del('/admin/activities/1')).s, 409); });
+test('menamatkan 32 hari membuka sertifikat', async () => {
+  assert.equal((await P1.r('GET', `/students/${id.s1}/certificate.pdf`, null, true)).status, 409); let st = ok(await S1.get('/student/state'));
+  for (let g = 0; g < 40 && !st.student.completed_at; g++) { const d = content.days[st.student.unlocked_day - 1]; ok(await S1.post('/student/runs', { runs:d.activities.map(a => play(a)) })); st = ok(await S1.get('/student/state')); }
+  assert.ok(st.student.completed_at, `berhenti di hari ${st.student.unlocked_day}: ${JSON.stringify(st.today)}`); assert.ok(st.badges.some(b => b.badge === 'bintang_wahana')); assert.ok(st.skills.slice(4).every(k => k.level === 3), JSON.stringify(st.skills.map(k => [k.skill, k.level, k.n, k.score]))); const pdf = await P1.r('GET', `/students/${id.s1}/certificate.pdf`, null, true); assert.equal(pdf.status, 200); assert.equal(Buffer.from(await pdf.arrayBuffer()).subarray(0, 4).toString(), '%PDF');
+});
+test('toko karakter tidak bisa dicurangi', async () => { const c = ok(await S1.get('/student/state')).student.coins; assert.equal((await S1.post('/student/buy', { item:'constructor' })).s, 404); assert.equal((await S1.post('/student/avatar', { avatar:'gajah' })).s, 403); ok(await S1.post('/student/buy', { item:'gajah' })); assert.equal((await S1.post('/student/buy', { item:'gajah' })).s, 409); assert.equal(ok(await S1.get('/student/state')).student.coins, c - 120); });
+test('laporan PDF dan Excel memakai data aktual', async () => {
+  const pdf = await P1.r('GET', `/students/${id.s1}/report.pdf`, null, true); assert.equal(pdf.status, 200); assert.equal((await S1.r('GET', `/students/${id.s1}/report.pdf`, null, true)).status, 403); const { default:X } = await import('exceljs'), wb = new X.Workbook(); await wb.xlsx.load(Buffer.from(await (await A.r('GET', '/admin/report.xlsx', null, true)).arrayBuffer())); const w = wb.getWorksheet('Ringkasan Siswa'); assert.equal(w.rowCount, 4); assert.ok(wb.getWorksheet('Aktivitas').rowCount > 100);
+  const wb2 = new X.Workbook(); await wb2.xlsx.load(Buffer.from(await (await B2.r('GET', '/admin/report.xlsx', null, true)).arrayBuffer())); assert.equal(wb2.getWorksheet('Ringkasan Siswa').rowCount, 2);
+});
+test('riwayat perubahan, cadangan, nonaktif, hapus', async () => {
+  assert.ok(ok(await A.get('/admin/audit')).some(x => x.action === 'menambah' && x.entity === 'student')); const f = ok(await A.post('/admin/backups')).file; assert.equal((await A.r('GET', '/admin/backups/' + f, null, true)).status, 200); assert.equal((await A.r('GET', '/admin/backups/..%2Fwahana.db', null, true)).status, 404);
+  assert.equal((await A.del('/admin/users/' + id.s3, { confirm:'dua' })).s, 409, 'harus nonaktif dulu'); ok(await A.put(`/admin/users/${id.s3}/active`, { active:false })); assert.equal((await new C().post('/login', { username:'dua', password:'sapi123' })).s, 403); assert.equal((await A.del('/admin/users/' + id.s3, { confirm:'salah' })).s, 422); ok(await A.del('/admin/users/' + id.s3, { confirm:'dua' })); const me = ok(await A.get('/me')); assert.equal((await A.put(`/admin/users/${me.id}/active`, { active:false })).s, 409);
+});
+test('data tetap ada setelah server dimulai ulang', async () => { srv.kill(); await new Promise(r => srv.on('exit', r)); await start(); assert.equal(ok(await P1.get(`/students/${id.s1}/summary`)).student.unlocked_day, 32); });
+test('orang tua membuka mode anak; akun terkunci setelah salah berulang', async () => { assert.equal(ok(await P1.post(`/parent/children/${id.s1}/play`)).role, 'student'); assert.equal((await P1.get('/parent/children')).s, 403); const x = new C(); for (let i = 0; i < 6; i++) assert.equal((await x.post('/login', { username:'raka', password:'salah' })).s, 401); assert.equal((await x.post('/login', { username:'raka', password:'kuda123' })).s, 429); });

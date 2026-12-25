@@ -1,1 +1,65 @@
-# wahana-smart-reading-aplikasi-belajar-membaca
+# Wahana Smart Reading – Petualangan Membaca 32 Hari
+
+Aplikasi belajar membaca eksklusif Wahana Edukasi. *Belajar Membaca Jadi Petualangan Seru!*
+
+## Menjalankan
+
+Butuh Node.js 22.
+
+```bash
+npm install
+npm run build
+npm start
+```
+
+Buka `http://localhost:3000`. Saat pertama kali, terminal menampilkan **KODE PENYIAPAN** enam angka. Masukkan kode itu di layar untuk membuat akun admin pusat. Aplikasi mulai kosong, tanpa data contoh.
+
+Urutan awal: admin membuat akun **tutor** → **kelas** → **orang tua** → **siswa** (hubungkan di formulir siswa). Orang tua masuk dan memberi persetujuan, lalu anak bisa belajar.
+
+## Dipakai sungguhan (daring)
+
+Jalankan di server dengan domain sendiri. HTTPS **wajib** supaya aplikasi bisa dipasang di layar utama HP dan dipakai tanpa internet.
+
+```bash
+echo "DOMAIN=belajar.contoh.id" > .env
+docker compose up -d --build
+docker compose logs app        # melihat kode penyiapan
+```
+
+Memasang di HP: buka alamatnya, lalu Android/Chrome *Instal aplikasi*, iPhone/Safari *Bagikan → Tambah ke Layar Utama*.
+
+| Variabel | Kegunaan |
+|---|---|
+| `PORT` | Port server (3000) |
+| `DATA_DIR` | Folder basis data, foto, rekaman, cadangan (`data`) |
+| `TZ` | Zona waktu, isi `Asia/Jakarta` (atau `Asia/Makassar`, `Asia/Jayapura`) |
+| `TRUST_PROXY` | Isi `1` bila di belakang Caddy/Nginx |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_NAME` | Opsional, membuat admin pertama tanpa layar penyiapan |
+| `SETUP_CODE` | Opsional, menentukan sendiri kode penyiapan |
+
+## Cadangan dan pemulihan
+
+Basis data dicadangkan otomatis setiap hari ke `DATA_DIR/backups`; admin pusat bisa membuat dan mengunduhnya di *Level & pengaturan*. Foto dan rekaman ada di `DATA_DIR/media`, **tidak ikut** di berkas cadangan basis data, jadi salin seluruh `DATA_DIR` ke tempat lain secara berkala. Memulihkan: hentikan aplikasi, hapus `wahana.db-wal` dan `wahana.db-shm`, ganti `wahana.db` dengan berkas cadangan, jalankan lagi.
+
+## Suara narator
+
+Kak Lala dan Kak Bimo adalah **suara sintetis** (712 ucapan × 2 suara), dibuat secara lokal dan disimpan sebagai berkas, jadi tidak ada biaya per pemakaian dan tidak ada data anak yang dikirim keluar. Suara ini bukan rekaman anak sungguhan. Untuk menggantinya: admin → *Audio & gambar*, pilih ucapan, lalu **rekam** atau **unggah**. Rekaman baru langsung dipakai di seluruh aplikasi.
+
+Tantangan baru buatan admin yang belum punya rekaman dibacakan sementara oleh suara bawaan perangkat; saring *Belum ada rekaman* di menu yang sama.
+
+Membuat ulang semua suara: lihat `tools/generate_audio.py` (Supertonic 3 melalui sherpa-onnx, diperiksa dengan Whisper). Paket model menyertakan lisensi MIT; periksa kembali lisensinya sebelum penggunaan komersial.
+
+## Penilaian otomatis
+
+Delapan kemampuan dinilai dari jawaban, bukan dari jumlah tantangan selesai: ketepatan percobaan pertama, percobaan ulang, dan pemakaian petunjuk. Server menghitung ulang semua jawaban. Tingkat: Belum berkembang, Mulai berkembang, Berkembang sesuai target, Mahir. "Mahir" juga menuntut keluasan, misalnya minimal 20 huruf berbeda. Tutor bisa menimpa penilaian. Hari baru terbuka bila cukup banyak tantangan selesai **dan** ketepatannya mencapai target; wilayah baru juga mensyaratkan kemampuan intinya tercapai. Batasnya bisa diubah di *Level & pengaturan*.
+
+## Susunan kode
+
+- `shared/`: kurikulum 32 hari, kosakata, teks. Dipakai server dan aplikasi.
+- `server/`: Express + SQLite. `mastery.js` penilaian, `auth.js` hak akses, `reports.js` PDF/Excel, `routes/` per peran.
+- `client/src/`: React. `learn/` mesin permainan dan mode mengajar, `student/`, `tutor/`, `parent/`, `admin/`.
+- `tests/`: `npm test` (API dan keamanan), `npm run test:e2e` (peramban; butuh Playwright).
+
+## Keamanan
+
+Kata sandi di-hash (scrypt), sesi memakai kuki httpOnly, penguncian setelah salah berulang, perlindungan CSRF, CSP, hak akses diperiksa di server pada setiap permintaan, foto hanya bisa dibuka oleh pihak yang berhak, dan perubahan admin tercatat. Anak tidak bisa belajar sebelum orang tua menyetujui. Tidak ada iklan, pelacak, atau obrolan untuk anak.

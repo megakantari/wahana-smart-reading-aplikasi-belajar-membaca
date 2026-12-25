@@ -1,0 +1,43 @@
+{
+  "type": "module",
+  "name": "wahana-smart-reading",
+  "version": "1.0.0",
+  "description": "Wahana Smart Reading – Petualangan Membaca 32 Hari",
+  "scripts": {
+    "test": "node --test tests/api.test.mjs",
+    "build": "vite build && node tools/build-sw.mjs",
+    "start": "node server/index.js",
+    "dev": "vite",
+    "test:e2e": "node tests/e2e.mjs"
+  },
+  "author": "Wahana Edukasi",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "compression": "^1.8.2",
+    "exceljs": "^4.4.0",
+    "express": "^5.3.0",
+    "multer": "^2.5.0",
+    "pdfkit": "^0.21.0"
+  },
+  "devDependencies": {
+    "@fontsource/andika": "^5.3.1",
+    "@fontsource/fredoka": "^5.3.1",
+    "@fontsource/lexend": "^5.3.1",
+    "@vitejs/plugin-react": "^6.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8",
+    "vite": "^8.4.6"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "private": true,
+  "overrides": {
+    "exceljs": {
+      "uuid": "^11.1.1",
+      "unzipper": ">0.12.4"
+    }
+  }
+}
