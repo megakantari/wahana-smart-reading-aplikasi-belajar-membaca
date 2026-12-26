@@ -78,6 +78,7 @@ Delapan kemampuan dinilai dari jawaban, bukan dari jumlah tantangan selesai: ket
 - `shared/`: kurikulum 32 hari, kosakata, teks. Dipakai server dan aplikasi.
 - `server/`: Express + SQLite. `mastery.js` penilaian, `auth.js` hak akses, `reports.js` PDF/Excel, `routes/` per peran.
 - `client/src/`: React. `learn/` mesin permainan dan mode mengajar, `student/`, `tutor/`, `parent/`, `admin/`.
+- `client/src/gambar/`: tokoh, peti, bintang, dan medali Wahana Edukasi, dipotong dari lembar aset oleh `tools/gambar/potong.py`.
 - `tests/`: `npm test` (API dan keamanan), `npm run test:e2e` (peramban; butuh Playwright).
 
 ## Keamanan

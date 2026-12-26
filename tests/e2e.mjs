@@ -15,11 +15,13 @@ const login = async (p, u, w) => { await p.goto(U); await p.fill('#username', u)
 const first = async (p, old, nw) => { await p.getByText('Buat kata sandi baru').waitFor(); await fill(p, { 'Kata sandi awal':old, 'Kata sandi baru':nw }); await p.click('text=Simpan dan lanjutkan'); };
 const json = (p, u) => p.evaluate(async u => (await fetch('/api' + u)).json(), u);
 
-async function solve(p, q, wrong) {
+const OK = '.player .aksi .utama, .player main .btn-g, .teach .stage .btn-g';
+async function solve(p, q, wrong) { const r = await jawabSoal(p, q, wrong); if (await p.locator('.player.duo').count() && !['info', 'deret', 'baca'].includes(q.kind)) { if (['pilih', 'susun'].includes(q.kind)) await p.locator('.aksi .utama').dispatchEvent('click'); await p.locator(wrong ? '.lembar.no' : '.lembar.ya').waitFor(); if (wrong) await shot(p, 'x-lembar-salah'); await p.locator('.lembar .utama').dispatchEvent('click'); } return r; }
+async function jawabSoal(p, q, wrong) {
   const main = p.locator('.player main .q, .teach .stage .q'); await main.waitFor(); const btn = l => main.locator(`button[aria-label="${l.replace(/"/g, '\\"')}"]`).first(), tap = l => l.dispatchEvent('click');
-  if (q.kind === 'info') return tap(main.locator('.btn-g')); if (q.kind === 'baca') return tap(main.locator('.btn-g'));
-  if (q.kind === 'deret') { for (const s of q.items) await tap(main.locator('.tile', { hasText:new RegExp(`^${s}$`) })); return tap(main.locator('.btn-g')); }
-  if (q.kind === 'pilih') { if (wrong) { const w = q.opts.find(o => o.v !== q.ans); await btn(w.t || w.v).click(); await main.locator('.opt.no').waitFor(); } const o = q.opts.find(o => o.v === q.ans); return btn(o.t || o.v).click(); }
+  if (q.kind === 'info') return tap(p.locator(OK).first()); if (q.kind === 'baca') return tap(p.locator(OK).first());
+  if (q.kind === 'deret') { for (const s of q.items) await tap(main.locator('.tile', { hasText:new RegExp(`^${s}$`) })); return tap(p.locator(OK).first()); }
+  if (q.kind === 'pilih') { if (wrong) { const w = q.opts.find(o => o.v !== q.ans); await btn(w.t || w.v).click(); return; } const o = q.opts.find(o => o.v === q.ans); return btn(o.t || o.v).click(); }
   if (q.kind === 'susun') { for (const t of q.ans.split('|')) await main.locator('.tiles .tile:not(:disabled)').filter({ hasText:new RegExp(`^${t.replace(/[.?!]/g, '\\$&')}$`) }).first().click(); return; }
   if (q.kind === 'balon') { const n = q.items.filter(x => x === q.target).length; for (let i = 0; i < n; i++) await tap(main.locator(`.balloon:not(.popped)[aria-label="Balon ${q.target}"]`).first()); return; }
   const lab = x => x.img ? x.img.replace(/_/g, ' ') : x.t, has = (c, x) => x.img ? c.filter({ has:p.locator(`[aria-label="${lab(x)}"]`) }) : c.filter({ hasText:new RegExp(`^${x.t}$`) });
@@ -29,7 +31,7 @@ async function solve(p, q, wrong) {
   throw new Error('jenis soal tak dikenal ' + q.kind);
 }
 async function playAll(p, a, { wrong, snap } = {}) {
-  await p.locator('.intro .btn-g').click(); for (const [i, q] of a.questions.entries()) { await p.waitForFunction(k => document.querySelector('.cells')?.getAttribute('aria-valuenow') === String(k), i, { timeout:15000 }); if (snap && !i) await shot(p, snap); await solve(p, q, wrong && i === 1 && q.kind === 'pilih'); }
+  await p.locator('.intro .btn-g').click(); const ulang = []; let ok = 0; for (const [i, q] of a.questions.entries()) { await p.waitForFunction(k => document.querySelector('.cells')?.getAttribute('aria-valuenow') === String(k), ok, { timeout:15000 }); if (snap && !i) await shot(p, snap); const w = wrong && i === 1 && q.kind === 'pilih'; await solve(p, q, w); if (w) ulang.push(q); else ok++; await p.waitForFunction(k => !document.querySelector('.lembar'), 0); } for (const q of ulang) { await p.getByText('Yuk, coba lagi yang tadi').waitFor(); await solve(p, q); }
   await p.getByText('Hore, selesai!').waitFor({ timeout:15000 });
 }
 try {

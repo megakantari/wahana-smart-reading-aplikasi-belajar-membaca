@@ -108,15 +108,21 @@ ART.kunci = r(24, 44, 52, 42, 10, Y) + l('M34 44V30Q34 14 50 14Q66 14 66 30V44',
 ART.koin = c(50, 50, 40, '#f0a400') + c(50, 48, 36, Y) + c(50, 48, 27, '#ffdb63') + p('M50 28L68 38V58L50 68L32 58V38Z', '#f0a400') + tx('W', 50, 56, 22);
 ART.piala = sh() + l('M26 26Q6 26 12 44Q18 56 32 54M74 26Q94 26 88 44Q82 56 68 54', '#f0a400', 6) + p('M24 12H76Q78 60 50 62Q22 60 24 12', Y) + p('M62 12H76Q78 60 50 62Q66 48 62 12', '#f0a400') + r(45, 58, 10, 18, 2, '#f0a400') + r(30, 74, 40, 14, 5, N) + face(48, 34, 9);
 
+// Gambar tokoh dan hadiah Wahana Edukasi (client/src/gambar, dipotong oleh tools/gambar/potong.py).
+export const GAMBAR = Object.fromEntries(Object.entries(import.meta.glob('./gambar/*.webp', { eager:true, import:'default' })).map(([k, v]) => [k.slice(9, -5), v]));
+const SETARA = { lebah:'wawa_senang', kak_lala:'lala_pikir', kak_bimo:'bimo_semangat', bintang:'bintang' }, UTUH = { lebah:'wawa_sekolah', kak_lala:'lala', kak_bimo:'bimo' };
+export function Gambar({ name, size, className = '', label = '' }) { return <img src={GAMBAR[name]} alt={label} draggable="false" className={'gbr-t ' + className} style={size ? { width:size, height:size } : undefined} />; }
 export function RemoteImg({ path, ...p }) { const u = useFile(path); return <img src={u || undefined} {...p} />; }
 let overrides = {}; export const setImageOverrides = o => { overrides = o || {}; };
-export const Art = memo(function Art({ name, size = '100%', className = '', label }) {
+export const Art = memo(function Art({ name, size = '100%', className = '', label, utuh }) {
   const a = label === undefined ? name?.replace(/_/g, ' ') : label;
   if (overrides[name]) return <RemoteImg path={'/asset/' + overrides[name]} alt={a} className={'art ' + className} style={{ width:size, height:size, objectFit:'contain' }} />;
+  if (SETARA[name]) return <img src={GAMBAR[utuh && UTUH[name] || SETARA[name]]} alt={a || ''} aria-label={a || undefined} draggable="false" className={'art ' + className} style={{ width:size, height:size, objectFit:'contain' }} />;
   return <svg viewBox="0 0 100 100" className={'art ' + className} style={{ width:size, height:size }} role={a ? 'img' : undefined} aria-label={a || undefined} aria-hidden={a ? undefined : true} dangerouslySetInnerHTML={{ __html:ART[name] || ART.bintang }} />;
 });
 // Maskot Wawa dengan suasana hati berbeda
-export function Wawa({ mood = 'senang', size = 120, className = '' }) { return <div className={`wawa wawa-${mood} ${className}`} style={{ width:size, height:size }}><Art name="lebah" label="Wawa si lebah" /></div>; }
+const POSE = { senang:'wawa_sekolah', terbang:'wawa_sekolah', lompat:'wawa_lompat', semangat:'wawa_hebat' };
+export function Wawa({ mood = 'senang', size = 120, className = '' }) { return <div className={`wawa wawa-${mood} ${className}`} style={{ width:size, height:size }}><Gambar name={POSE[mood] || 'wawa_' + mood} label="Wawa si lebah" className="art" size="100%" /></div>; }
 export function Logo({ size = 40, text = true, light }) {
-  return <span className={'logo' + (light ? ' logo-light' : '')}><svg viewBox="0 0 100 100" width={size} height={size} aria-hidden="true"><path d="M50 3L91 26V74L50 97L9 74V26Z" fill={Y} stroke={K} strokeWidth="5" strokeLinejoin="round" /><g transform="translate(17 13) scale(.66)" dangerouslySetInnerHTML={{ __html:ART.lebah.replace(/<ellipse cx="50" cy="94".*?\/>/, '').replaceAll('id="lb"', 'id="lb2"').replaceAll('url(#lb)', 'url(#lb2)').replaceAll(Y, '#ffe27a') }} /></svg>{text && <span className="logo-t"><b>Wahana</b><small>Smart Reading</small></span>}</span>;
+  return <span className={'logo' + (light ? ' logo-light' : '')}><svg viewBox="0 0 100 100" width={size} height={size} aria-hidden="true"><path d="M50 3L91 26V74L50 97L9 74V26Z" fill={Y} stroke={K} strokeWidth="5" strokeLinejoin="round" /><image href={GAMBAR.wawa_senang} x="17" y="16" width="66" height="66" /></svg>{text && <span className="logo-t"><b>Wahana</b><small>Smart Reading</small></span>}</span>;
 }

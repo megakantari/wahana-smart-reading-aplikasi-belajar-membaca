@@ -1,1 +1,0 @@
-import{E as e,Ot as t,gt as n,pt as r}from"./boot-D35PtqK1.js";t();var i=e(),a=({skills:e})=>i.jsx(`span`,{className:`mini`,children:e.map((e,t)=>i.jsx(`i`,{className:`lvb`+(e.level??`x`),title:`${n[t].name}: ${e.level===null?`belum dinilai`:r[e.level]}`,children:n[t].short[0]},t))});export{a as t};
