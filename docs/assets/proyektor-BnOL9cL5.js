@@ -1,0 +1,1 @@
+import{At as e,Lt as i,O as n,jt as r,t}from"./boot-ArjMYelL.js";import{t as a}from"./Tutor-fFbIn5XL.js";i();var o=n();t({roles:[`tutor`],router:1,view:()=>o.jsx(r,{children:o.jsx(e,{path:`/tutor/proyektor/:id`,element:o.jsx(a,{})})})});
