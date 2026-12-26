@@ -1,1 +1,0 @@
-import{Ct as e,Et as t,O as n,zt as r}from"./boot-fD_gF2wP.js";r();var i=n(),a=({skills:n})=>i.jsx(`span`,{className:`mini`,children:n.map((n,r)=>i.jsx(`i`,{className:`lvb`+(n.level??`x`),title:`${t[r].name}: ${n.level===null?`belum dinilai`:e[n.level]}`,children:t[r].short[0]},r))});export{a as t};
