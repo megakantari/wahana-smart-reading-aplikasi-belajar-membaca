@@ -1,7 +1,7 @@
 // Menyusun program 32 hari: 8 aktivitas per hari dengan jenis yang berbeda-beda.
 import { VOCAB, LETTER_WORD, VOWELS, phaseOf } from './vocab.js';
-import { SENTENCES, PARAGRAPHS, STORIES, UI_TEXTS } from './texts.js';
-import { EXTRA_KEYS, kataKey, phonics } from './keys.js';
+import { SENTENCES, PARAGRAPHS, STORIES, UI_TEXTS, BUKU, MAIN } from './texts.js';
+import { KUNCI_MATERI } from './materi.js'; import { EXTRA_KEYS, kataKey, phonics } from './keys.js';
 
 let seed = 7;
 const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
@@ -162,7 +162,7 @@ export const PROGRAM = program;
 
 // Semua kunci audio narator. Ucapan maskot ada di WAWA_KEYS (keys.js).
 export function allAudioKeys() {
-  const K = new Set([...Object.values(UI_TEXTS).map(T), ...EXTRA_KEYS]);
+  const K = new Set([...Object.values(UI_TEXTS).map(T), ...Object.values(MAIN).map(T), ...KUNCI_MATERI, ...BUKU.flatMap(b => [T(b.title), ...b.q.map(q => T(q[0])), ...b.pages.flatMap(p => [T(p[0]), ...p[0].split(' ').map(kataKey)])]), ...EXTRA_KEYS]);
   ALL.forEach(l => ['nama:' + l, 'huruf:' + l, ...phonics(l)].forEach(k => K.add(k)));
   G3.flat().forEach(c => VOWELS.forEach(v => K.add('suku:' + c + v)));
   WORDS.forEach(w => { K.add('kata:' + w); VOCAB[w].forEach(s => K.add('suku:' + s)); });

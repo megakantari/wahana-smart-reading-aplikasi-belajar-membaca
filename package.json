@@ -14,7 +14,8 @@
     "test:gas:e2e": "node tests/gas-e2e.mjs",
     "kode:gas": "node tools/siap-tempel.mjs",
     "audio": "node tools/audio/pasang.mjs",
-    "test:audio": "node tests/audio-e2e.mjs"
+    "test:audio": "node tests/audio-e2e.mjs",
+    "test:main": "node tests/main-e2e.mjs"
   },
   "author": "Wahana Edukasi",
   "license": "UNLICENSED",

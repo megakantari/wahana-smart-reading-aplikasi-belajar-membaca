@@ -1,10 +1,10 @@
 // Kunci audio "jenis:isi". Satu-satunya sumber untuk nama berkas, folder, teks yang diucapkan, dan siapa yang bicara.
 // Susunan berkas: audio/<tokoh>/<kelompok>/<nama>.mp3 dan audio/efek/<nama>.mp3
-import { LETTER_NAME, LETTER_WORD, VOWELS } from './vocab.js'; import { PARAGRAPHS, SENTENCES, STORIES, WAWA, HITUNG } from './texts.js';
+import { LETTER_NAME, LETTER_WORD, VOWELS } from './vocab.js'; import { PARAGRAPHS, SENTENCES, STORIES, WAWA, HITUNG, BUKU } from './texts.js';
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 const split = key => { const i = key.indexOf(':'); return [key.slice(0, i), key.slice(i + 1)]; };
 const slugOf = v => v.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40).replace(/-$/, '');
-const KALIMAT = new Set(SENTENCES.flat().map(s => s[0])), CERITA = new Set([...PARAGRAPHS.flat().flatMap(p => [...p.s, ...p.q.map(q => q[0])]), ...STORIES.flatMap(s => [...s.pages.map(p => p[0]), ...s.q.map(q => q[0])])]);
+const KALIMAT = new Set(SENTENCES.flat().map(s => s[0])), CERITA = new Set([...PARAGRAPHS.flat().flatMap(p => [...p.s, ...p.q.map(q => q[0])]), ...[...STORIES, ...BUKU].flatMap(s => [...s.pages.map(p => p[0]), ...s.q.map(q => q[0])])]);
 export const GROUPS = { huruf:'Huruf A–Z', fonik:'Bunyi fonik', 'suku-kata':'Suku kata', kata:'Kosakata', kalimat:'Kalimat', cerita:'Cerita', angka:'Angka', operasi:'Operasi hitung', instruksi:'Instruksi belajar', 'umpan-balik':'Umpan balik', penghargaan:'Penghargaan' };
 export function groupOf(key) { const [k, v] = split(key); return { nama:'huruf', huruf:'huruf', fonik:'fonik', bunyi:'fonik', suku:'suku-kata', kata:'kata', angka:'angka', hitung:'operasi', umpan:'umpan-balik', hadiah:'penghargaan' }[k] || (KALIMAT.has(v) ? 'kalimat' : CERITA.has(v) ? 'cerita' : 'instruksi'); }
 // Umpan balik dan penghargaan selalu diucapkan maskot; selebihnya oleh narator pilihan anak.

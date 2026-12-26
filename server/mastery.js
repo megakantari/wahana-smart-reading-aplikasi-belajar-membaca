@@ -137,7 +137,7 @@ export function summary(sid) {
   const agg = get('SELECT COUNT(*) runs,COALESCE(SUM(ms),0) ms,COUNT(DISTINCT substr(finished_at,1,10)) days,MAX(finished_at) last FROM activity_runs WHERE student_id=? AND finished_at IS NOT NULL', sid);
   const ans = get('SELECT COUNT(*) n,COALESCE(SUM(correct),0) ok,COALESCE(SUM(attempt=1),0) firsts,COALESCE(SUM(attempt=1 AND correct=1),0) first_ok FROM answers WHERE student_id=?', sid);
   return { student:{ id:s.id, name:s.name, nickname:s.nickname, username:s.username, birth_date:s.birth_date, avatar:s.avatar, photo_id:s.photo_id, branch:s.branch, class_name:s.class_name, class_id:s.class_id, start_day:s.start_day, unlocked_day:s.unlocked_day, level_locked:s.level_locked, coins:s.coins, consent_at:s.consent_at, consent_photo:s.consent_photo, completed_at:s.completed_at, active:s.active, phase:phaseOf(s.unlocked_day) },
-    skills:skillMap(sid), days, done, total, percent:Math.round(100 * done / total), stars:days.reduce((t, d) => t + d.stars, 0), activity:agg, answers:ans, today:dayStatus(sid, s.unlocked_day),
+    abjad:get('SELECT letters FROM student_letters WHERE student_id=?', sid)?.letters || '', skills:skillMap(sid), days, done, total, percent:Math.round(100 * done / total), stars:days.reduce((t, d) => t + d.stars, 0), activity:agg, answers:ans, today:dayStatus(sid, s.unlocked_day),
     badges:all('SELECT badge,created_at FROM achievements WHERE student_id=? ORDER BY created_at', sid),
     history:all('SELECT date,skill,score,level FROM skill_snapshots WHERE student_id=? ORDER BY date', sid), recommend:recommend(sid),
     initial:all(`SELECT skill,level,score,created_at FROM assessments WHERE student_id=? AND kind='awal' ORDER BY id DESC LIMIT 8`, sid),

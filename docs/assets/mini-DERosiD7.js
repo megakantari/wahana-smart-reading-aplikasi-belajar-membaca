@@ -1,1 +1,0 @@
-import{D as e,ht as t,jt as n,vt as r}from"./boot-DafLvHaF.js";n();var i=e(),a=({skills:e})=>i.jsx(`span`,{className:`mini`,children:e.map((e,n)=>i.jsx(`i`,{className:`lvb`+(e.level??`x`),title:`${r[n].name}: ${e.level===null?`belum dinilai`:t[e.level]}`,children:r[n].short[0]},n))});export{a as t};

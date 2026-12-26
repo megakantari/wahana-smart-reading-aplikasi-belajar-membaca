@@ -52,6 +52,17 @@ Memasang di HP: buka alamatnya, lalu Android/Chrome *Instal aplikasi*, iPhone/Sa
 
 Basis data dicadangkan otomatis setiap hari ke `DATA_DIR/backups`; admin pusat bisa membuat dan mengunduhnya di *Level & pengaturan*. Foto dan rekaman ada di `DATA_DIR/media`, **tidak ikut** di berkas cadangan basis data, jadi salin seluruh `DATA_DIR` ke tempat lain secara berkala. Memulihkan: hentikan aplikasi, hapus `wahana.db-wal` dan `wahana.db-shm`, ganti `wahana.db` dengan berkas cadangan, jalankan lagi.
 
+## Isi belajar
+
+- **Negeri Abjad**: 26 huruf dikenalkan sebelum tantangan hari 1. Tiap huruf: dengar, tebalkan huruf kecil dan besar, tangkap, lalu jawab soal.
+- **Program 32 hari**: 256 tantangan yang dinilai dan masuk laporan orang tua.
+- **Dunia Main**, tab *Belajar*: 6 buku bertahap (bunyi a, i, u, akhiran, e dan o, bunyi gabung) dan 12 kelas (huruf, suku kata, NG dan NY, buah, hewan, warna, keluarga). Sentuh untuk mendengar, *Otomatis* untuk membaca sehalaman, *Tebak* untuk menguji.
+- *Bermain*: 14 permainan tanpa batas waktu dan tanpa kalah; tidak dinilai.
+- *Ujian*: 5 ujian memakai soal program sampai hari yang sudah terbuka, jadi hasilnya masuk penilaian. Ujian yang materinya belum terbuka dan *Urutan Cerita* tidak dinilai.
+- *Cerita*: 6 buku bergambar dengan pertanyaan.
+
+Isi buku dan kelas ada di `shared/materi.js`, cerita di `shared/texts.js`. Halaman terakhir, tanda, dan bintang buku disimpan di perangkat anak, bukan di server.
+
 ## Suara
 
 | Tokoh | Peran |
@@ -60,7 +71,7 @@ Basis data dicadangkan otomatis setiap hari ke `DATA_DIR/backups`; admin pusat b
 | Kak Bimo | narator laki-laki muda, hangat dan bersemangat |
 | Wawa si lebah | umpan balik benar dan salah, penghargaan, naik level |
 
-Semua ucapan (858 teks, 1.704 berkas termasuk 9 efek) adalah berkas MP3 di `client/public/audio/`, dikelompokkan menurut tokoh dan jenis materi. Tidak ada biaya per pemakaian dan tidak ada data anak yang dikirim keluar. Suaranya **sintetis**, bukan rekaman orang; dengarkan dulu, terutama bunyi fonik, sebelum dipakai mengajar. Untuk menggantinya: admin → *Audio & gambar*, lalu **rekam** atau **unggah**. Rekaman baru langsung dipakai di seluruh aplikasi.
+Semua ucapan (1.309 teks, 2.606 berkas termasuk 9 efek) adalah berkas MP3 di `client/public/audio/`, dikelompokkan menurut tokoh dan jenis materi. Tidak ada biaya per pemakaian dan tidak ada data anak yang dikirim keluar. Suaranya **sintetis**, bukan rekaman orang; dengarkan dulu, terutama bunyi fonik, sebelum dipakai mengajar. Untuk menggantinya: admin → *Audio & gambar*, lalu **rekam** atau **unggah**. Rekaman baru langsung dipakai di seluruh aplikasi.
 
 Anak mengatur suara dari tombol di kanan atas: pilih narator, volume bicara, volume efek, kecepatan, dan bisu. Volume efek dan bisu berlaku per perangkat. Narasi memakai satu jalur dan menunggu efek selesai, jadi suara tidak bertumpuk. Menu **Suara** (Pojok Suara) berisi huruf, fonik, suku kata, kata, angka, dan latihan berhitung tanpa nilai.
 
@@ -79,7 +90,7 @@ Delapan kemampuan dinilai dari jawaban, bukan dari jumlah tantangan selesai: ket
 - `server/`: Express + SQLite. `mastery.js` penilaian, `auth.js` hak akses, `reports.js` PDF/Excel, `routes/` per peran.
 - `client/src/`: React. `learn/` mesin permainan dan mode mengajar, `student/`, `tutor/`, `parent/`, `admin/`.
 - `client/src/gambar/`: tokoh, peti, bintang, dan medali Wahana Edukasi, dipotong dari lembar aset oleh `tools/gambar/potong.py`.
-- `tests/`: `npm test` (API dan keamanan), `npm run test:e2e` (peramban; butuh Playwright).
+- `tests/`: `npm test` (API dan keamanan), `npm run test:e2e` (peramban; butuh Playwright), `npm run test:main` (Negeri Abjad dan Dunia Main; sebagian saja: `HANYA=abjad,belajar`).
 
 ## Keamanan
 
