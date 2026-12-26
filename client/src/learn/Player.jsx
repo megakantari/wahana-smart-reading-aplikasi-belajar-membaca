@@ -6,10 +6,10 @@ const ketepatan = (ans, qs) => { const need = qs.filter(q => q.scored); if (!nee
 export const starsFor = (ans, qs) => { const r = ketepatan(ans, qs); return r >= .85 ? 3 : r >= .6 ? 2 : 1; };
 const PUJI = ['wawa_lompat', 'wawa_hebat', 'wawa_takjub', 'wawa_kedip'], TUGAS = { cocok:'Cocokkan semua pasangan', balon:'Pecahkan balon yang benar' }, MAKS = 3;
 
-// Narator pilihan anak berdiri di samping balon kata dan bergerak saat berbicara.
+// Kak Lala berdiri di samping balon kata dan bergerak saat berbicara.
 function Ajak({ activity, q, hint }) {
-  const { voice, speed } = useConf(), [on, setOn] = useState(false); useEffect(() => onSpeak(v => setOn(!!v && v.voice !== 'wawa')), []); const pelan = speed < .9;
-  return <div className="ajak"><span className={'ajak-t' + (on ? ' on' : '')}><Gambar name={voice === 'bimo' ? (hint ? 'bimo_senang' : 'bimo') : (hint ? 'lala_pikir' : 'lala')} label={NARRATOR[voice]} /></span>
+  const { speed } = useConf(), [on, setOn] = useState(false); useEffect(() => onSpeak(v => setOn(!!v && v.voice !== 'wawa')), []); const pelan = speed < .9;
+  return <div className="ajak"><span className={'ajak-t' + (on ? ' on' : '')}><Gambar name={hint ? 'lala_pikir' : 'lala'} label={NARRATOR.lala} /></span>
     <div className="ajak-b"><p className="instr">{activity.type === 'ujian' && q.say?.[0]?.startsWith('teks:') ? spoken(q.say[0]) : activity.instruction}</p><div className="ajak-a"><button type="button" className={'spk' + (on ? ' on' : '')} onClick={() => say(q.say?.length ? q.say : 'teks:' + activity.instruction)}><Icon n="suara" /><span>Ulangi</span></button><button type="button" className={'spk pelan' + (pelan ? ' set' : '')} aria-pressed={pelan} onClick={() => { configure({ speed:pelan ? 1 : .75 }); say(q.say?.length ? q.say : 'teks:' + activity.instruction); }}><Kura /><span>Pelan</span></button></div></div></div>;
 }
 const Kura = () => <svg viewBox="0 0 32 24" className="ic" aria-hidden="true"><path d="M5 17a10 10 0 0 1 20 0z" fill="currentColor" /><circle cx="27.500" cy="13" r="3.600" fill="currentColor" /><path d="M8 17v4M21 17v4M3 18h23" stroke="currentColor" strokeWidth="3" strokeLinecap="round" fill="none" /></svg>;
@@ -36,7 +36,7 @@ export default function Player({ activity, onFinish, onClose }) {
     const r = { id:run.current, activity_id:activity.id, started_at:start.current, finished_at:new Date().toISOString(), answers:ans.current }, stars = starsFor(ans.current, qs), dasar = { stars, tepat:Math.round(ketepatan(ans.current, qs) * 100) }; setResult({ ...dasar, kirim:true });
     const pesta = rayakan([['selesai', 'hadiah:selesai'], ...(stars === 3 ? [['bintang', 'hadiah:bintang']] : [])]), ev = await onFinish(r, stars); setResult({ ...dasar, ...ev }); await pesta; if (!hidup.current) return; const ada = t => ev?.events?.some(e => e.type === t); rayakan([...(ada('badge') ? [['lencana', 'hadiah:lencana']] : []), ...(ada('tamat') ? [['level', 'hadiah:tamat']] : ada('wilayah') ? [['level', 'hadiah:naik-level']] : ada('hari') ? [['level', 'hadiah:hari']] : [])]);
   };
-  if (result) return <div className="player done"><Confetti /><div className="pesta"><Gambar name="wawa_lompat" className="pw" /><Gambar name="peti" className="pp" /><Gambar name={conf.voice === 'bimo' ? 'bimo' : 'lala'} className="pk" /></div><h1>Hore, selesai!</h1><Stars n={result.stars} size={54} />
+  if (result) return <div className="player done"><Confetti /><div className="pesta"><Gambar name="wawa_lompat" className="pw" /><Gambar name="peti" className="pp" /><Gambar name="lala" className="pk" /></div><h1>Hore, selesai!</h1><Stars n={result.stars} size={54} />
     <div className="kartu"><div className="k1"><small>Koin</small><b><Art name="koin" size={28} label="" /> {result.coins > 0 ? '+' + result.coins : result.kirim ? '…' : result.pending ? 'nanti' : '0'}</b></div><div className="k2"><small>{result.tepat >= 85 ? 'Hebat' : 'Ketepatan'}</small><b><Icon n="cek" /> {result.tepat}%</b></div><div className="k3"><small>{fast ? 'Kilat' : 'Waktu'}</small><b><Icon n="jam" /> {menit(sec)}</b></div></div>
     {result.pending && <span className="won"><Icon n="awanx" /> Tersimpan di perangkat</span>}
     {result.events?.map((e, k) => <div key={k} className="event">{e.type === 'badge' ? <><Gambar name="medali" size={56} /><b>Lencana baru: {BADGES[e.badge].name}</b></> : e.type === 'tamat' ? <><Gambar name="mahkota" size={56} /><b>Kamu menamatkan petualangan!</b></> : <><Gambar name="perisai" size={56} /><b>Hari {e.day} terbuka!</b></>}</div>)}

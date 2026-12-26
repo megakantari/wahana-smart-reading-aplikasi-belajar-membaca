@@ -12,7 +12,7 @@ export const setAudioOverrides = o => { overrides = o || {}; };
 export const onSpeak = f => (subs.add(f), () => subs.delete(f)); const emit = v => subs.forEach(f => f(v));
 export const onConf = f => (confSubs.add(f), () => confSubs.delete(f));
 // Suara, volume narasi, dan kecepatan ikut akun; volume efek dan bisu ikut perangkat.
-export function configure(s) { Object.assign(conf, s || {}); try { localStorage.setItem(LOKAL, JSON.stringify({ sfxVolume:conf.sfxVolume, mute:conf.mute })); } catch { /* mode privat */ } apply(); confSubs.forEach(f => f({ ...conf })); }
+export function configure(s) { Object.assign(conf, s || {}, { voice:'lala' }); try { localStorage.setItem(LOKAL, JSON.stringify({ sfxVolume:conf.sfxVolume, mute:conf.mute })); } catch { /* mode privat */ } apply(); confSubs.forEach(f => f({ ...conf })); }
 export const toggleMute = () => configure({ mute:!conf.mute });
 function apply() {
   if (efek) efek.gain.value = conf.mute || !conf.sfx ? 0 : conf.sfxVolume; if (!el) return; const v = conf.mute ? 0 : conf.volume;

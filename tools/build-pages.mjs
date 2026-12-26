@@ -1,7 +1,7 @@
 // Melengkapi docs/ setelah vite: config.js (tidak pernah ditimpa), manifest, dan service worker untuk mode offline.
 import fs from 'node:fs'; import crypto from 'node:crypto';
 const D = 'docs/', html = fs.readdirSync(D).filter(f => f.endsWith('.html')), dipakai = new Set(html.flatMap(f => [...fs.readFileSync(D + f, 'utf8').matchAll(/assets\/([\w.-]+)/g)].map(m => m[1])));
-for (let n = -1; n !== dipakai.size;) { n = dipakai.size; for (const f of [...dipakai]) if (/\.(js|css)$/.test(f)) for (const m of fs.readFileSync(D + 'assets/' + f, 'utf8').matchAll(/([\w.-]+-[\w-]{8}\.(?:js|css|woff2?|webp))/g)) if (fs.existsSync(D + 'assets/' + m[1])) dipakai.add(m[1]); }
+for (let n = -1; n !== dipakai.size;) { n = dipakai.size; for (const f of [...dipakai]) if (/\.(js|css)$/.test(f)) for (const m of fs.readFileSync(D + 'assets/' + f, 'utf8').matchAll(/([\w.-]+-[\w-]{8}\.(?:js|css|woff2?|ttf|webp))/g)) if (fs.existsSync(D + 'assets/' + m[1])) dipakai.add(m[1]); }
 for (const f of fs.readdirSync(D + 'assets')) if (!dipakai.has(f)) fs.unlinkSync(D + 'assets/' + f); // sisa build sebelumnya
 for (const f of fs.readdirSync(D + 'audio', { recursive:true }).map(String)) if (f.endsWith('.mp3') && !fs.existsSync('client/public/audio/' + f)) fs.unlinkSync(D + 'audio/' + f); // suara yang sudah diganti nama
 if (!fs.existsSync(D + 'config.js')) fs.writeFileSync(D + 'config.js', `// Tempel alamat Web App Google Apps Script (berakhiran /exec) di antara tanda kutip.\nwindow.WAHANA = {\n  API_URL: ''\n};\n`);

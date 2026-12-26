@@ -11,7 +11,7 @@ const sizeOf = t => t.length <= 3 ? 'xl' : t.length <= 9 ? 'l' : t.length <= 16 
 function Aksi({ duo, children }) { return duo ? duo.slot && createPortal(children, duo.slot) : children; }
 const Periksa = ({ duo, siap, onClick }) => duo && <Aksi duo={duo}><button type="button" className="btn btn-big btn-g utama" disabled={!siap} onClick={onClick}>Periksa</button></Aksi>;
 
-export function Scene({ imgs, small }) { return <div className={'scene' + (small ? ' scene-s' : '')}><i className="sun" /><i className="hill" /><div className="scene-row">{imgs.map((w, i) => <Art key={i} name={w} utuh className="tapme" />)}</div></div>; }
+export function Scene({ imgs, small }) { return <div className={'scene' + (small ? ' scene-s' : '') + (imgs.includes('bulan') ? ' malam' : '')}><i className="sun" /><i className="hill" /><div className="scene-row">{imgs.map((w, i) => <Art key={i} name={w} utuh className="tapme" />)}</div></div>; }
 // Setiap kata bisa disentuh untuk didengar
 export function Words({ text, on }) { return <>{text.split(' ').map((w, i) => <button type="button" key={i} className={'word' + (on ? ' on' : '')} onClick={() => say(kataKey(w))}>{w}</button>)}</>; }
 
