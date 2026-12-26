@@ -6,7 +6,7 @@ const e = (x, y, a, b, f, z = '') => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry=
 const r = (x, y, w, h, q, f, z = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${q}" fill="${f}" ${z}/>`;
 const p = (d, f = 'none', z = '') => `<path d="${d}" fill="${f}" ${z}/>`, l = (d, s = K, w = 3) => `<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const g = (t, ...x) => `<g transform="${t}">${x.join('')}</g>`, sh = (x = 50, y = 91, a = 30) => e(x, y, a, 5, '#4a2c12', 'opacity=".13"');
-const hl = d => l(d, 'rgba(255,255,255,.65)', 4), tx = (t, x, y, z, f = W) => `<text x="${x}" y="${y}" font-family="Fredoka,sans-serif" font-weight="600" font-size="${z}" text-anchor="middle" fill="${f}">${t}</text>`;
+const hl = d => l(d, 'rgba(255,255,255,.65)', 4), tx = (t, x, y, z, f = W) => `<text x="${x}" y="${y}" font-family="DynaPuff,sans-serif" font-weight="600" font-size="${z}" text-anchor="middle" fill="${f}">${t}</text>`;
 const eye = (x, y, k = 1) => c(x, y, 3.6 * k, K) + c(x - 1.2 * k, y - 1.3 * k, 1.2 * k, W);
 const face = (x, y, d = 10, k = 1) => eye(x - d, y, k) + eye(x + d, y, k) + l(`M${x - 4 * k} ${y + 5 * k}q${4 * k} ${5 * k} ${8 * k} 0`, K, 2.2 * k) + e(x - d - 4 * k, y + 6 * k, 3.4 * k, 2.2 * k, '#ff8d8d', 'opacity=".6"') + e(x + d + 4 * k, y + 6 * k, 3.4 * k, 2.2 * k, '#ff8d8d', 'opacity=".6"');
 const leaf = (x, y, a = 0, f = G) => g(`translate(${x} ${y}) rotate(${a})`, p('M0 0Q8-13 22-8Q16 6 0 0', f), l('M2-1L16-6', '#3d9a4d', 1.6));
