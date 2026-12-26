@@ -1,1 +1,0 @@
-import{E as e,gt as r,ht as a,t,xt as i}from"./boot-Ywhj28lP.js";import{n}from"./Student-Dba64jiu.js";i();var o=e();t({roles:[`student`],router:1,view:e=>o.jsx(r,{children:o.jsx(a,{path:`/main/*`,element:o.jsx(n,{...e})})})});
