@@ -28,8 +28,7 @@
     "pdfkit": "^0.21.0"
   },
   "devDependencies": {
-    "@fontsource/dynapuff": "^6.0.0",
-    "@fontsource/playpen-sans": "^6.0.0",
+    "@fontsource/balsamiq-sans": "^6.0.0",
     "@vitejs/plugin-react": "^6.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

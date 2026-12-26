@@ -1,1 +1,0 @@
-import{Mt as e,Nt as r,O as n,t,zt as i}from"./boot-Di26YJw2.js";import{t as a}from"./Tutor-BuDOV1Dp.js";i();var o=n();t({roles:[`tutor`],router:1,view:()=>o.jsx(r,{children:o.jsx(e,{path:`/tutor/proyektor/:id`,element:o.jsx(a,{})})})});

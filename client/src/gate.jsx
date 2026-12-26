@@ -1,6 +1,6 @@
 // Pintu masuk: masuk, penyiapan pertama, dan ganti kata sandi awal.
 import React, { useEffect, useState } from 'react';
-import '@fontsource/dynapuff/latin-500.css'; import '@fontsource/dynapuff/latin-600.css'; import '@fontsource/playpen-sans/latin-400.css'; import '@fontsource/playpen-sans/latin-600.css'; import '@fontsource/playpen-sans/latin-700.css'; import './styles.css';
+import '@fontsource/balsamiq-sans/latin-400.css'; import '@fontsource/balsamiq-sans/latin-700.css'; import './styles.css';
 import { SETUP_HINT } from '#transport'; import { api, post, put } from './api.js'; import { Art, Gambar } from './art.jsx'; import { Field, Form, Password } from './ui.jsx';
 export function Gate({ children, wide }) { return <div className="gate"><div className="gate-art"><div className="gate-scene"><Art name="matahari" className="g-sun" label="" /><Art name="awan" className="g-c1" label="" /><Art name="awan" className="g-c2" label="" /><Gambar name="logo" className="g-logo" label="Wahana Edukasi. Belajar, Bermain, Berprestasi!" /><Gambar name="lala" className="g-l" /><Gambar name="bimo" className="g-b" /></div><p className="tagline">Belajar Membaca Jadi Petualangan Seru!</p></div><div className={'gate-form' + (wide ? ' wide' : '')}>{children}</div></div>; }
 export function Login({ onIn }) {

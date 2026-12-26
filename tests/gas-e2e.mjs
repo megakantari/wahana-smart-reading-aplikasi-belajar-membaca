@@ -31,9 +31,7 @@ async function jawabSoal(p, q, wrong) {
   if (q.kind === 'susun') { for (const t of q.ans.split('|')) await main.locator('.tiles .tile:not(:disabled)').filter({ hasText:new RegExp(`^${t.replace(/[.?!]/g, '\\$&')}$`) }).first().click(); return; }
   if (q.kind === 'balon') { const n = q.items.filter(x => x === q.target).length; for (let i = 0; i < n; i++) await tap(main.locator(`.balloon:not(.popped)[aria-label="Balon ${q.target}"]`).first()); return; }
   const lab = x => x.img ? x.img.replace(/_/g, ' ') : x.t, has = (c, x) => x.img ? c.filter({ has:p.locator(`[aria-label="${lab(x)}"]`) }) : c.filter({ hasText:new RegExp(`^${x.t}$`) });
-  if (q.kind === 'cocok') { for (const [i, r] of q.pairs.entries()) { await main.locator('.cocok > div').nth(0).locator('.pair').nth(i).click(); await has(main.locator('.cocok > div').nth(1).locator('.pair'), r.b).first().click(); } return; }
-  if (q.kind === 'memori') { const n = q.pairs.length * 2, seen = []; const key = l => q.pairs.findIndex(x => (x.a.t || x.a.img) === l || (x.b.t || x.b.img) === l), c = i => main.locator('.mcard').nth(i), open = async i => { await c(i).click(); const l = await c(i).getAttribute('aria-label'); return key(l); };
-    for (let i = 0; i < n; i++) { if (seen[i] !== undefined) continue; for (let j = i + 1; j < n; j++) { if (seen[j] === -1) continue; const a = await open(i), z = await open(j); if (a === z) { seen[i] = seen[j] = -1; break; } await p.waitForTimeout(1100); } } return; }
+  if (q.kind === 'cocok' || q.kind === 'memori') { for (const [i, r] of q.pairs.entries()) { await main.locator('.cocok > div').nth(0).locator('.pair').nth(i).click(); await has(main.locator('.cocok > div').nth(1).locator('.pair'), r.b).first().click(); } return; }
   throw new Error('jenis soal tak dikenal ' + q.kind);
 }
 async function playAll(p, a, { wrong, snap } = {}) {
