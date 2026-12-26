@@ -12,7 +12,9 @@
     "build:gas": "node tools/build-materi.mjs && vite build --mode gas && node tools/build-pages.mjs",
     "test:gas": "node --test tests/gas.test.mjs",
     "test:gas:e2e": "node tests/gas-e2e.mjs",
-    "kode:gas": "node tools/siap-tempel.mjs"
+    "kode:gas": "node tools/siap-tempel.mjs",
+    "audio": "node tools/audio/pasang.mjs",
+    "test:audio": "node tests/audio-e2e.mjs"
   },
   "author": "Wahana Edukasi",
   "license": "UNLICENSED",

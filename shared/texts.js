@@ -30,8 +30,13 @@ export const STORIES = [
  { title:'Perahu Kertas', pages:[ ['Hujan turun sejak pagi. Lala tidak bisa bermain di luar.',['hujan','kak_lala']], ['Ibu mengajak Lala membuat kapal dari kertas.',['ibu','kapal']], ['Setelah hujan reda, mereka pergi ke kolam.',['ibu','kak_lala']], ['Kapal kertas itu berlayar pelan-pelan.',['kapal','ombak']], ['Seekor bebek berenang di samping kapal.',['bebek','kapal']], ['Lala tertawa. Hari hujan ternyata seru juga!',['kak_lala','bebek']] ],
    q:[['Mengapa Lala tidak bisa bermain di luar?','karena hujan turun',['karena sudah malam','karena Lala sakit']],['Lala dan ibu membuat apa?','kapal',['balon','topi'],1],['Siapa yang berenang di samping kapal?','bebek',['ikan','katak'],1],['Bagaimana perasaan Lala di akhir cerita?','senang',['marah','takut']]] },
 ];
-export const UI_TEXTS = {
-  halo:'Halo! Ayo kita belajar membaca!', mulai:'Ayo mulai belajar!', coba:'Hampir! Yuk, coba lagi.', coba2:'Tidak apa-apa. Dengarkan sekali lagi, ya.', coba3:'Ayo kita lihat petunjuknya.',
-  bantu:'Ini jawabannya. Yuk, kita ingat bersama.', selesai:'Hore! Tantangan selesai!', hari:'Luar biasa! Kamu menyelesaikan petualangan hari ini!', level:'Selamat! Kamu membuka wilayah baru!',
-  p1:'Hebat!', p2:'Pintar sekali!', p3:'Benar! Keren!', p4:'Wah, kamu bisa!', p5:'Bagus sekali!', p6:'Mantap!', contoh:'Halo, aku temanmu. Yuk, membaca bersamaku!',
+export const UI_TEXTS = { mulai:'Ayo mulai belajar!', contoh:'Halo, aku temanmu. Yuk, membaca bersamaku!', petunjuk:'Ayo kita lihat petunjuknya.' };
+// Ucapan maskot Wawa. "umpan" untuk jawaban, "hadiah" untuk penghargaan.
+export const WAWA = {
+  'umpan:halo':'Halo! Aku Wawa. Ayo kita belajar!',
+  'umpan:benar-1':'Hebat!', 'umpan:benar-2':'Pintar sekali!', 'umpan:benar-3':'Benar! Keren!', 'umpan:benar-4':'Wah, kamu bisa!', 'umpan:benar-5':'Bagus sekali!', 'umpan:benar-6':'Mantap!', 'umpan:benar-7':'Hore, tepat sekali!', 'umpan:benar-8':'Asyik, benar lagi!',
+  'umpan:salah-1':'Hampir! Yuk, coba lagi.', 'umpan:salah-2':'Belum tepat. Ayo coba sekali lagi!', 'umpan:salah-3':'Tidak apa-apa. Dengarkan lagi, ya.', 'umpan:petunjuk':'Ayo kita lihat petunjuknya.', 'umpan:jawaban':'Ini jawabannya. Yuk, kita ingat bersama.',
+  'hadiah:selesai':'Hore! Tantangan selesai!', 'hadiah:hari':'Luar biasa! Kamu menyelesaikan petualangan hari ini!', 'hadiah:naik-level':'Selamat! Kamu naik ke wilayah baru!', 'hadiah:lencana':'Wah, kamu mendapat lencana baru!', 'hadiah:bintang':'Tiga bintang untukmu!', 'hadiah:teman':'Hore! Teman baru untukmu!', 'hadiah:tamat':'Hebat sekali! Kamu menamatkan petualangan membaca!',
 };
+// Bagian kalimat hitung. Dirangkai dengan angka: dua + ditambah + tiga + sama dengan + lima.
+export const HITUNG = { tambah:'ditambah', kurang:'dikurangi', kali:'dikali', bagi:'dibagi', 'sama-dengan':'sama dengan', 'lebih-besar':'lebih besar dari', 'lebih-kecil':'lebih kecil dari', 'berapa-hasil':'Berapa hasilnya?', 'ada-berapa':'Ayo hitung! Ada berapa?', 'angka-ini':'Angka berapa ini?', 'mana-angka':'Mana angka ini?', penjumlahan:'Penjumlahan', pengurangan:'Pengurangan', perkalian:'Perkalian', pembagian:'Pembagian' };

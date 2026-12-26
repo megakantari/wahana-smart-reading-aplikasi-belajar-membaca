@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3';
 import fs from 'node:fs'; import path from 'node:path';
 import { PROGRAM, allAudioKeys } from '../shared/curriculum.js';
-import { audioFile, spoken } from '../shared/keys.js';
+import { WAWA_KEYS, audioFile, spoken } from '../shared/keys.js';
 import { VOCAB } from '../shared/vocab.js';
 
 export const DATA = path.resolve(process.env.DATA_DIR || 'data');
@@ -76,6 +76,7 @@ if (!get('SELECT id FROM learning_programs')) tx(() => {
 tx(() => {
   const ins = db.prepare('INSERT OR IGNORE INTO audio_assets(key,voice,text) VALUES(?,?,?)');
   for (const k of allAudioKeys()) for (const v of ['lala', 'bimo']) ins.run(k, v, spoken(k));
+  for (const k of WAWA_KEYS) ins.run(k, 'wawa', spoken(k));
   const im = db.prepare('INSERT OR IGNORE INTO image_assets(key) VALUES(?)'); Object.keys(VOCAB).forEach(w => im.run(w));
 });
 export const audioName = audioFile;

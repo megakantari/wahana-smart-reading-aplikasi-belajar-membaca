@@ -52,13 +52,19 @@ Memasang di HP: buka alamatnya, lalu Android/Chrome *Instal aplikasi*, iPhone/Sa
 
 Basis data dicadangkan otomatis setiap hari ke `DATA_DIR/backups`; admin pusat bisa membuat dan mengunduhnya di *Level & pengaturan*. Foto dan rekaman ada di `DATA_DIR/media`, **tidak ikut** di berkas cadangan basis data, jadi salin seluruh `DATA_DIR` ke tempat lain secara berkala. Memulihkan: hentikan aplikasi, hapus `wahana.db-wal` dan `wahana.db-shm`, ganti `wahana.db` dengan berkas cadangan, jalankan lagi.
 
-## Suara narator
+## Suara
 
-Kak Lala dan Kak Bimo adalah **suara sintetis** (712 ucapan × 2 suara), dibuat secara lokal dan disimpan sebagai berkas, jadi tidak ada biaya per pemakaian dan tidak ada data anak yang dikirim keluar. Suara ini bukan rekaman anak sungguhan. Untuk menggantinya: admin → *Audio & gambar*, pilih ucapan, lalu **rekam** atau **unggah**. Rekaman baru langsung dipakai di seluruh aplikasi.
+| Tokoh | Peran |
+|---|---|
+| Kak Lala | narator perempuan muda, ceria dan lembut |
+| Kak Bimo | narator laki-laki muda, hangat dan bersemangat |
+| Wawa si lebah | umpan balik benar dan salah, penghargaan, naik level |
 
-Tantangan baru buatan admin yang belum punya rekaman dibacakan sementara oleh suara bawaan perangkat; saring *Belum ada rekaman* di menu yang sama.
+Semua ucapan (858 teks, 1.704 berkas termasuk 9 efek) adalah berkas MP3 di `client/public/audio/`, dikelompokkan menurut tokoh dan jenis materi. Tidak ada biaya per pemakaian dan tidak ada data anak yang dikirim keluar. Suaranya **sintetis**, bukan rekaman orang; dengarkan dulu, terutama bunyi fonik, sebelum dipakai mengajar. Untuk menggantinya: admin → *Audio & gambar*, lalu **rekam** atau **unggah**. Rekaman baru langsung dipakai di seluruh aplikasi.
 
-Membuat ulang semua suara: lihat `tools/generate_audio.py` (Supertonic 3 melalui sherpa-onnx, diperiksa dengan Whisper). Paket model menyertakan lisensi MIT; periksa kembali lisensinya sebelum penggunaan komersial.
+Anak mengatur suara dari tombol di kanan atas: pilih narator, volume bicara, volume efek, kecepatan, dan bisu. Volume efek dan bisu berlaku per perangkat. Narasi memakai satu jalur dan menunggu efek selesai, jadi suara tidak bertumpuk. Menu **Suara** (Pojok Suara) berisi huruf, fonik, suku kata, kata, angka, dan latihan berhitung tanpa nilai.
+
+Hanya kalimat baru buatan admin yang belum direkam yang dibacakan sementara oleh suara perangkat; saring *Belum ada rekaman* di menu yang sama. Struktur berkas, cara mengganti, dan cara membuat ulang: [tools/audio/README.md](tools/audio/README.md). Uji: `npm run build && npm run test:audio`.
 
 ## Penilaian otomatis
 

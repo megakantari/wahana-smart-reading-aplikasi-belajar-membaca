@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Art } from '../art.jsx'; import { say, stop, sfx, preload, onSpeak } from '../audio.js'; import { UI_TEXTS } from '../../../shared/texts.js'; import { kataKey } from '../../../shared/keys.js';
+import { Art } from '../art.jsx'; import { say, stop, sfx, preload, onSpeak } from '../audio.js'; import { kataKey } from '../../../shared/keys.js';
 import { Icon } from '../ui.jsx';
-export const T = k => 'teks:' + UI_TEXTS[k];
+// Ucapan maskot dipilih bergantian supaya tidak membosankan.
+let acak = 0; const gilir = n => 1 + (acak = (acak + 1 + Math.floor(Math.random() * (n - 1))) % n);
 export const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const praise = () => T('p' + (1 + Math.floor(Math.random() * 6)));
+export const praise = () => 'umpan:benar-' + gilir(8), lagi = () => 'umpan:salah-' + gilir(3);
 const sizeOf = t => t.length <= 3 ? 'xl' : t.length <= 9 ? 'l' : t.length <= 16 ? 'm' : 's';
 
 export function Scene({ imgs, small }) { return <div className={'scene' + (small ? ' scene-s' : '')}><i className="sun" /><i className="hill" /><div className="scene-row">{imgs.map((w, i) => <Art key={i} name={w} className="tapme" />)}</div></div>; }
@@ -16,7 +17,7 @@ export default function QuestionView({ q, onAnswer = () => {}, onDone = () => {}
   useEffect(() => { t0.current = Date.now(); done.current = false; hinted.current = false; if (!quiet && q.say?.length) say(q.say); preload([...(q.hint || []), q.whole]); }, [q.id]);
   useEffect(() => { if (hint) { hinted.current = true; if (!quiet) say(q.hint || q.say); } }, [hint]);
   const answer = (given, correct, attempt, item) => onAnswer({ given, correct, attempt, item:item ?? q.item, ms:Date.now() - t0.current, hinted:hinted.current });
-  const finish = async (ok = true, extra) => { if (done.current) return; done.current = true; if (ok === 'lanjut') { stop(); return onDone(true); } if (ok) sfx.ding(); if (live) { if (!quiet) say(ok ? [praise()] : []); return onDone(ok); } await Promise.race([say([ok ? praise() : T('bantu'), extra]), new Promise(r => setTimeout(r, 5000))]); await new Promise(r => setTimeout(r, 250)); onDone(ok); };
+  const finish = async (ok = true, extra) => { if (done.current) return; done.current = true; if (ok === 'lanjut') { stop(); return onDone(true); } if (ok) sfx.benar(); if (live) { if (!quiet) say(ok ? [praise()] : []); return onDone(ok); } await Promise.race([say([ok ? praise() : 'umpan:jawaban', extra]), new Promise(r => setTimeout(r, 7000))]); await new Promise(r => setTimeout(r, 250)); onDone(ok); };
   const P = { q, answer, finish, hint, reveal, readOnly, quiet, live, noRetry, markHint:() => { hinted.current = true; } };
   const V = { info:Info, deret:Deret, pilih:Pilih, susun:Susun, cocok:Cocok, balon:Balon, memori:Memori, baca:Baca }[q.kind];
   return <div className={'q q-' + q.kind} key={q.id}><V {...P} /></div>;
@@ -47,8 +48,8 @@ function Pilih({ q, answer, finish, hint, reveal, readOnly, noRetry, markHint, l
   const tap = o => {
     if (readOnly || ok || show || wrong.includes(o.v)) return; const right = o.v === q.ans; answer(o.v, right, ++n.current);
     if (right) { setOk(true); finish(true, q.hint?.length === 1 ? q.hint[0] : null); return; }
-    sfx.hmm(); if (noRetry) { setWrong([o.v]); return finish(false); } setWrong(w => [...w, o.v]);
-    if (wrong.length + 1 >= opts.length - 1) { setShow(true); markHint(); finish(false, q.hint?.[0]); } else if (n.current >= 1 && q.hint) { markHint(); say([T(n.current > 1 ? 'coba3' : 'coba'), ...q.hint]); } else say(T('coba'));
+    sfx.salah(); if (noRetry) { setWrong([o.v]); return finish(false); } setWrong(w => [...w, o.v]);
+    if (wrong.length + 1 >= opts.length - 1) { setShow(true); markHint(); finish(false, q.hint?.[0]); } else if (n.current >= 1 && q.hint) { markHint(); say([n.current > 1 ? 'umpan:petunjuk' : lagi(), ...q.hint]); } else say(lagi());
   };
   return <><Prompt q={q} /><div className={`opts ${img ? 'opts-img' : long ? 'opts-long' : 'opts-txt'}`}>{opts.map((o, i) => { const good = (ok || show || reveal) && o.v === q.ans;
     return <button type="button" key={o.v} style={{ animationDelay:i * 70 + 'ms' }} className={`opt ${wrong.includes(o.v) ? 'no' : ''} ${good ? 'yes' : ''} ${hint && !good && o.v !== q.ans && i === opts.findIndex(x => x.v !== q.ans) ? 'dim' : ''}`} onClick={() => tap(o)} aria-label={o.t || o.v}>{img ? <Art name={o.img} label="" /> : <span className={'read ot-' + sizeOf(opts.reduce((m, x) => x.t.length > m.length ? x.t : m, ''))}>{o.t}</span>}{good && <Icon n="cek" className="tick" />}</button>; })}</div></>;
@@ -58,9 +59,9 @@ function Susun({ q, answer, finish, hint, reveal, readOnly, noRetry, markHint, l
   const speak = t => say(q.sep ? kataKey(t) : t.length === 1 ? 'nama:' + t : 'suku:' + t);
   const add = x => { if (readOnly || st) return; const s = [...slots, x]; setSlots(s); if (s.length < parts.length) return speak(x.t);
     const given = s.map(x => x.t).join('|'), right = given === q.ans; answer(given, right, ++n.current);
-    if (right) { setSt('ok'); return finish(true, q.whole); } sfx.hmm(); setSt('no');
+    if (right) { setSt('ok'); return finish(true, q.whole); } sfx.salah(); setSt('no');
     if (noRetry) return finish(false); if (n.current >= 3) { markHint(); setTimeout(() => { setSlots(parts.map((t, i) => ({ t, i:-1 - i }))); setSt('ok'); finish(false, q.whole); }, 700); return; }
-    markHint(); say([T('coba'), ...(q.whole ? [q.whole] : q.say.slice(1))]); setTimeout(() => { setSlots(n.current > 1 ? [tiles.find(x => x.t === parts[0])] : []); setSt(''); }, 800); };
+    markHint(); say([lagi(), ...(q.whole ? [q.whole] : q.say.slice(1))]); setTimeout(() => { setSlots(n.current > 1 ? [tiles.find(x => x.t === parts[0])] : []); setSt(''); }, 800); };
   const shown = reveal ? parts.map((t, i) => ({ t, i:-1 - i })) : slots, used = new Set(slots.map(s => s.i));
   return <>{q.imgs ? <Scene imgs={q.imgs} small /> : q.img && <Art name={q.img} size="min(26vh,170px)" className="jump" />}{!q.img && !q.imgs && <button type="button" className="listen" onClick={() => say(q.say)} aria-label="Putar suara"><Icon n="suara" /><i /><i /></button>}
     <div className={`slots ${q.sep ? 'sep' : ''} ${st}`}>{parts.map((_, i) => <button type="button" key={i} className={'slot read' + (shown[i] ? ' full' : '') + (hint && !shown[i] && i === shown.length ? ' ghost' : '')} onClick={() => !st && !readOnly && setSlots(s => s.slice(0, i))} aria-label={shown[i] ? 'Hapus ' + shown[i].t : 'Kotak kosong'}>{shown[i]?.t || (hint && i === shown.length ? parts[i] : '')}</button>)}</div>
@@ -71,19 +72,19 @@ function Cocok({ q, answer, finish, readOnly, reveal, live }) {
   const [sel, setSel] = useState(null), [ok, setOk] = useState([]), [bad, setBad] = useState(null), miss = useRef({}); const C = ['c1', 'c2', 'c3', 'c4'];
   const L = i => { if (readOnly || ok.includes(i)) return; setSel(i); say(q.pairs[i].say); }, Rr = i => { if (readOnly || ok.includes(i)) return; if (sel === null) return say(q.pairs[i].say);
     const it = q.pairs[sel].item; if (i === sel) { const k = (miss.current[sel] || 0) + 1; answer('cocok', true, k, it); const n = [...ok, i]; setOk(n); setSel(null); if (n.length === q.pairs.length) finish(true); else { sfx.ding(); say(q.pairs[i].say); } }
-    else { miss.current[sel] = (miss.current[sel] || 0) + 1; answer('keliru', false, miss.current[sel], it); sfx.hmm(); setBad(i); setTimeout(() => setBad(null), 500); say(T('coba')); } };
+    else { miss.current[sel] = (miss.current[sel] || 0) + 1; answer('keliru', false, miss.current[sel], it); sfx.salah(); setBad(i); setTimeout(() => setBad(null), 500); say(lagi()); } };
   const Cell = ({ x, i, left }) => <button type="button" className={`pair ${ok.includes(i) || reveal ? 'ok ' + C[i] : ''} ${left && sel === i ? 'sel' : ''} ${!left && bad === i ? 'no' : ''}`} onClick={() => (left ? L : Rr)(i)}>{x.img ? <Art name={x.img} /> : <span className={'read ot-' + sizeOf(x.t)}>{x.t}</span>}</button>;
   return <div className="cocok"><div>{q.pairs.map((p, i) => <Cell key={i} x={p.a} i={i} left />)}</div><div>{right.map(x => <Cell key={x.i} x={x} i={x.i} />)}</div></div>;
 }
 function Balon({ q, answer, finish, readOnly, hint, reveal }) {
   const [pop, setPop] = useState([]), [bad, setBad] = useState(null), miss = useRef(0), COL = ['#f0544f', '#3fb2ee', '#ffc91f', '#5cc06a', '#ff8f2b', '#f58ac0'], need = q.items.filter(x => x === q.target).length;
-  const tap = (t, i) => { if (readOnly || pop.includes(i)) return; if (t !== q.target) { miss.current++; sfx.hmm(); setBad(i); setTimeout(() => setBad(null), 450); return say(q.say.slice(-1)); } sfx.pop(); const n = [...pop, i]; setPop(n); if (n.length === need) { answer('salah:' + miss.current, miss.current === 0, 1); if (miss.current) answer('selesai', true, 2); finish(true); } };
+  const tap = (t, i) => { if (readOnly || pop.includes(i)) return; if (t !== q.target) { miss.current++; sfx.salah(); setBad(i); setTimeout(() => setBad(null), 450); return say(q.say.slice(-1)); } sfx.pop(); const n = [...pop, i]; setPop(n); if (n.length === need) { answer('salah:' + miss.current, miss.current === 0, 1); if (miss.current) answer('selesai', true, 2); finish(true); } };
   return <div className="balloons">{q.items.map((t, i) => <button type="button" key={i} className={`balloon ${pop.includes(i) ? 'popped' : ''} ${bad === i ? 'no' : ''} ${(hint || reveal) && t === q.target ? 'glow' : ''}`} style={{ '--c':COL[i % 6], animationDelay:-(i * .7) + 's' }} onClick={() => tap(t, i)} aria-label={'Balon ' + t}><span className={'read ot-' + sizeOf(t)}>{t}</span></button>)}</div>;
 }
 function Memori({ q, finish, readOnly, reveal, live }) {
   const cards = useMemo(() => { const a = q.pairs.flatMap((p, i) => [{ ...p.a, i }, { ...p.b, i }]); return live ? a.map((_, k) => a[(k * 3) % a.length]) : shuffle(a); }, [q.id]), [up, setUp] = useState([]), [ok, setOk] = useState([]);
   const tap = k => { if (readOnly || up.length === 2 || up.includes(k) || ok.includes(cards[k].i)) return; sfx.tap(); const u = [...up, k]; setUp(u); if (u.length < 2) return say(q.pairs[cards[k].i].say);
-    if (cards[u[0]].i === cards[u[1]].i) { const n = [...ok, cards[k].i]; setOk(n); setUp([]); say(q.pairs[cards[k].i].say); sfx.ding(); if (n.length === q.pairs.length) setTimeout(() => finish(true), 900); } else setTimeout(() => setUp([]), 1000); };
+    if (cards[u[0]].i === cards[u[1]].i) { const n = [...ok, cards[k].i]; setOk(n); setUp([]); sfx.ding(); say(q.pairs[cards[k].i].say); if (n.length === q.pairs.length) setTimeout(() => finish(true), 900); } else setTimeout(() => setUp([]), 1000); };
   return <div className="memori">{cards.map((c, k) => { const open = up.includes(k) || ok.includes(c.i) || reveal; return <button type="button" key={k} className={`mcard ${open ? 'open' : ''} ${ok.includes(c.i) ? 'ok' : ''}`} onClick={() => tap(k)} aria-label={open ? c.t || c.img : 'Kartu tertutup'}>{open ? c.img ? <Art name={c.img} /> : <span className={'read ot-' + sizeOf(c.t)}>{c.t}</span> : <Icon n="sarang" />}</button>; })}</div>;
 }
 function Baca({ q, finish, live }) {

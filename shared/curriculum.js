@@ -1,7 +1,7 @@
 // Menyusun program 32 hari: 8 aktivitas per hari dengan jenis yang berbeda-beda.
 import { VOCAB, LETTER_WORD, VOWELS, phaseOf } from './vocab.js';
 import { SENTENCES, PARAGRAPHS, STORIES, UI_TEXTS } from './texts.js';
-import { kataKey } from './keys.js';
+import { EXTRA_KEYS, kataKey, phonics } from './keys.js';
 
 let seed = 7;
 const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
@@ -9,6 +9,8 @@ const shuf = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j
 const uniq = a => [...new Set(a)];
 const pick = (pool, n, not = []) => shuf(uniq(pool).filter(x => !not.includes(x))).slice(0, n);
 const T = s => 'teks:' + s;
+// f/v, k/q, s/x berbunyi sama, jadi tidak boleh saling menjadi pilihan pengecoh pada soal bunyi.
+const SEBUNYI = { f:'v', v:'f', k:'q', q:'k', s:'x', x:'s' }, beda = (l, o) => o.map((x, i) => x === SEBUNYI[l] ? 'tmp'.split('').find(c => c !== l && !o.includes(c)) : x);
 const WORDS = Object.keys(VOCAB);
 const ALL = 'abcdefghijklmnopqrstuvwxyz'.split('');
 const cyc = (a, n) => Array.from({ length: n }, (_, i) => a[i % a.length]);
@@ -40,10 +42,10 @@ function dayBunyi(i) {
   const pool = G2.slice(0, i + 1).flat(), oth = (l, n) => pick(i ? pool : ALL, n, [l]);
   const V = VOWELS, syl = cyc(cons, 6).map((c, n) => c + V[n % 5]);
   return [
-    act('kenal', 'Dengarkan Bunyinya', 'Sentuh huruf dan tirukan bunyinya.', L.map(l => ({ kind:'info', skill:'bunyi', item:l, scored:0, big:l, img:LETTER_WORD[l], word:LETTER_WORD[l], say:['nama:' + l, 'bunyi:' + l] }))),
+    act('kenal', 'Dengarkan Bunyinya', 'Sentuh huruf dan tirukan bunyinya.', L.map(l => ({ kind:'info', skill:'bunyi', item:l, scored:0, big:l, img:LETTER_WORD[l], word:LETTER_WORD[l], say:['nama:' + l, ...phonics(l)] }))),
     act('tebak', 'Tebak Bunyi Awal', 'Dengarkan katanya. Apa bunyi awalnya?', S.slice(0, 6).map(l => { const w = pick(wordsBy(l), 1)[0]; return pilih('bunyi', l, [T('Kata ini diawali huruf apa?'), 'kata:' + w], { img:w }, [l, ...oth(l, 2)].map(tx), l, { hint:['kata:' + w, 'nama:' + l] }); })),
-    act('gambar', 'Bunyi yang Sama', 'Pilih gambar dengan bunyi awal yang sama.', S.slice(0, 6).map(l => { const w = pick(wordsBy(l), 1)[0]; return pilih('bunyi', l, [T('Mana gambar yang diawali bunyi ini?'), 'bunyi:' + l], { text:l, listen:1 }, [w, ...pick(WORDS.filter(x => x[0] !== l), 2)].map(im), w, { hint:['kata:' + w] }); })),
-    act('dengar', 'Telinga Tajam', 'Dengarkan bunyinya, lalu pilih hurufnya.', S.map(l => pilih('bunyi', l, [T('Huruf apa yang berbunyi seperti ini?'), 'bunyi:' + l], { listen:1 }, [l, ...oth(l, 2)].map(tx), l, { hint:['huruf:' + l] }))),
+    act('gambar', 'Bunyi yang Sama', 'Pilih gambar dengan bunyi awal yang sama.', S.slice(0, 6).map(l => { const w = pick(wordsBy(l), 1)[0]; return pilih('bunyi', l, [T('Mana gambar yang diawali bunyi ini?'), ...phonics(l)], { text:l, listen:1 }, [w, ...pick(WORDS.filter(x => x[0] !== l), 2)].map(im), w, { hint:['kata:' + w] }); })),
+    act('dengar', 'Telinga Tajam', 'Dengarkan bunyinya, lalu pilih hurufnya.', S.map(l => pilih('bunyi', l, [T('Huruf apa yang berbunyi seperti ini?'), ...phonics(l)], { listen:1 }, [l, ...beda(l, oth(l, 2))].map(tx), l, { hint:['huruf:' + l] }))),
     act('cocok', 'Jodohkan Bunyi dan Gambar', 'Pasangkan huruf dengan gambarnya.', [S.slice(0, 3), S.slice(-3)].map(p => ({ kind:'cocok', skill:'bunyi', item:p.join(''), scored:1, say:[T('Pasangkan huruf dengan gambar yang tepat.')], pairs:p.map(l => ({ item:l, a:{ t:l }, b:{ img:LETTER_WORD[l] }, say:'huruf:' + l })) }))),
     act('susun', 'Gabung Dua Bunyi', 'Susun huruf menjadi suku kata.', syl.slice(0, 5).map(s => ({ kind:'susun', skill:'bunyi', item:s[0], scored:1, say:[T('Susun huruf menjadi bunyi ini.'), 'suku:' + s], tiles:shuf([...s, pick(VOWELS, 1, [...s])[0]]), ans:[...s].join('|'), whole:'suku:' + s }))),
     act('lengkapi', 'Huruf yang Hilang', 'Pilih huruf yang hilang.', S.slice(0, 6).map(l => { const w = LETTER_WORD[l]; return pilih('bunyi', l, [T('Huruf apa yang hilang?'), 'kata:' + w], { img:w, text:'_' + w.slice(1) }, [l, ...oth(l, 2)].map(tx), l, { hint:['huruf:' + l] }); })),
@@ -158,10 +160,10 @@ for (let d = 1; d <= 32; d++) {
 }
 export const PROGRAM = program;
 
-// Semua kunci audio yang dibutuhkan program beserta antarmukanya.
+// Semua kunci audio narator. Ucapan maskot ada di WAWA_KEYS (keys.js).
 export function allAudioKeys() {
-  const K = new Set(Object.values(UI_TEXTS).map(T));
-  ALL.forEach(l => ['nama', 'huruf', 'bunyi'].forEach(k => (k !== 'bunyi' || !['q', 'x'].includes(l)) && K.add(k + ':' + l)));
+  const K = new Set([...Object.values(UI_TEXTS).map(T), ...EXTRA_KEYS]);
+  ALL.forEach(l => ['nama:' + l, 'huruf:' + l, ...phonics(l)].forEach(k => K.add(k)));
   G3.flat().forEach(c => VOWELS.forEach(v => K.add('suku:' + c + v)));
   WORDS.forEach(w => { K.add('kata:' + w); VOCAB[w].forEach(s => K.add('suku:' + s)); });
   for (const d of program) for (const a of d.activities) {

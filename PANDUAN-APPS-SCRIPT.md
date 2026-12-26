@@ -56,6 +56,7 @@ Cukup bagikan alamat utamanya. Setelah masuk, setiap orang dibawa ke halamannya.
 ## Memperbarui kode
 
 - **Kode.gs berubah:** tempel yang baru, lalu **Terapkan → Kelola penerapan → ikon pensil → Versi: Versi baru → Terapkan**. Dengan cara ini alamat `/exec` tidak berubah. "Penerapan baru" membuat alamat lain.
+- **Suara berubah:** ganti berkasnya di `client/public/audio/`, `npm run audio`, lalu `npm run build:gas`. Lihat `tools/audio/README.md`.
 - **Tampilan berubah:** `npm install && npm run build:gas`, lalu commit folder `docs/`.
 
 ## Yang perlu diketahui

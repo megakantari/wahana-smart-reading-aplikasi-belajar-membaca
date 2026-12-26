@@ -6,3 +6,4 @@ dist
 
 # berisi ID spreadsheet asli
 apps-script/siap-tempel/
+__pycache__/

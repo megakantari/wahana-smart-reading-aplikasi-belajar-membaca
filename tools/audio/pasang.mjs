@@ -1,0 +1,7 @@
+// Memeriksa kelengkapan audio lalu menulis daftar.json (versi tiap berkas) yang dipakai aplikasi. Jalankan setiap kali ada berkas yang diganti:
+//   node tools/audio/pasang.mjs
+import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { allAudioKeys } from '../../shared/curriculum.js'; import { WAWA_KEYS, audioFile } from '../../shared/keys.js';
+const D = 'client/public/audio/', EFEK = ['button-click', 'pop', 'ding', 'star-reward', 'correct-answer', 'try-again', 'level-up', 'lesson-completed', 'achievement-unlocked'], perlu = new Set([...['lala', 'bimo'].flatMap(v => allAudioKeys().map(k => `${v}/${audioFile(k)}.mp3`)), ...WAWA_KEYS.map(k => `wawa/${audioFile(k)}.mp3`), ...EFEK.map(e => `efek/${e}.mp3`)]);
+const ada = fs.readdirSync(D, { recursive:true }).map(f => f.split(path.sep).join('/')).filter(f => f.endsWith('.mp3')), kurang = [...perlu].filter(f => !ada.includes(f)), lebih = ada.filter(f => !perlu.has(f)), kosong = ada.filter(f => fs.statSync(D + f).size < 1000);
+fs.writeFileSync(D + 'daftar.json', JSON.stringify(Object.fromEntries(ada.filter(f => perlu.has(f)).sort().map(f => [f, crypto.createHash('sha1').update(fs.readFileSync(D + f)).digest('hex').slice(0, 8)]))));
+console.log(`${ada.length} berkas, kurang ${kurang.length}, tidak dipakai ${lebih.length}, rusak ${kosong.length}`); for (const [n, l] of [['KURANG', kurang], ['TIDAK DIPAKAI', lebih], ['RUSAK', kosong]]) if (l.length) console.log(n, l.slice(0, 10).join(', ')); process.exit(kurang.length || kosong.length ? 1 : 0);

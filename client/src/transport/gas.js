@@ -1,5 +1,5 @@
 // Penghubung ke Google Apps Script (apps-script/Kode.gs). Alamatnya diisi di config.js.
-import { useEffect, useState } from 'react'; import { PROGRAM, allAudioKeys } from '../../../shared/curriculum.js'; import { VOCAB } from '../../../shared/vocab.js'; import { spoken } from '../../../shared/keys.js';
+import { useEffect, useState } from 'react'; import { PROGRAM, allAudioKeys } from '../../../shared/curriculum.js'; import { VOCAB } from '../../../shared/vocab.js'; import { WAWA_KEYS, spoken } from '../../../shared/keys.js';
 const url = () => String(window.WAHANA?.API_URL || '').trim(), TOKEN = 'wsr-token', sleep = ms => new Promise(r => setTimeout(r, ms));
 export const configured = () => /^https?:\/\//.test(url());
 export const hasToken = () => !!localStorage.getItem(TOKEN);
@@ -17,7 +17,7 @@ function lengkapi(path, d) {
   if (/^\/admin\/activities\/\d+\/questions$/.test(p)) return d.map(({ soal:s, ...q }) => ({ ...q, payload:isi(s) }));
   if (p === '/admin/images') { const f = Object.fromEntries(d.map(g => [g.key, g.file])); return Object.keys(VOCAB).sort().map(key => ({ key, file:f[key] || null })); }
   if (p === '/admin/audio') {
-    const voice = Q.get('voice') === 'bimo' ? 'bimo' : 'lala', cari = (Q.get('q') || '').toLowerCase(), kind = Q.get('kind') || '', ganti = new Map(d.filter(a => a.voice === voice).map(a => [a.key, a])), ada = new Set(kunciSuara());
+    const voice = ['bimo', 'wawa'].includes(Q.get('voice')) ? Q.get('voice') : 'lala', cari = (Q.get('q') || '').toLowerCase(), kind = Q.get('kind') || '', ganti = new Map(d.filter(a => a.voice === voice).map(a => [a.key, a])), ada = new Set(voice === 'wawa' ? WAWA_KEYS : kunciSuara());
     let rows = [...new Set([...ada, ...ganti.keys()])].map(key => { const g = ganti.get(key); return { id:encodeURIComponent(voice + '|' + key), key, voice, text:spoken(key), file:g?.file || null, source:g?.file ? 'rekaman' : ada.has(key) ? 'bawaan' : 'belum', ready:!!g?.file || ada.has(key) }; }).filter(a => (!kind || a.key.startsWith(kind + ':')) && (!cari || a.text.toLowerCase().includes(cari) || a.key.toLowerCase().includes(cari)));
     const missing = rows.filter(a => !a.ready); return { total:rows.length, missing:missing.length, rows:(Q.get('missing') ? missing : rows).slice(0, 100) };
   }
