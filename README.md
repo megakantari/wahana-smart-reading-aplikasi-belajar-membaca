@@ -70,7 +70,7 @@ Isi buku dan kelas ada di `shared/materi.js`, cerita di `shared/texts.js`. Halam
 | Kak Lala | satu-satunya narator: perempuan muda, ceria dan lembut |
 | Wawa si lebah | umpan balik benar dan salah, penghargaan, naik level |
 
-Semua ucapan (1.309 teks, 2.606 berkas termasuk 9 efek) adalah berkas MP3 di `client/public/audio/`, dikelompokkan menurut tokoh dan jenis materi. Tidak ada biaya per pemakaian dan tidak ada data anak yang dikirim keluar. Nama huruf, contoh katanya (`lala/huruf`), dan angka 1–100 (`lala/angka`) memakai voice over yang disiapkan sendiri; selebihnya **sintetis**. Dengarkan dulu, terutama bunyi fonik, sebelum dipakai mengajar. Untuk menggantinya: admin → *Audio & gambar*, lalu **rekam** atau **unggah**. Rekaman baru langsung dipakai di seluruh aplikasi.
+Semua ucapan (1.309 teks, 2.606 berkas termasuk 9 efek) adalah berkas MP3 di `client/public/audio/`, dikelompokkan menurut tokoh dan jenis materi. Tidak ada biaya per pemakaian dan tidak ada data anak yang dikirim keluar. Nama huruf, contoh katanya (`lala/huruf`), angka 1–100 (`lala/angka`), dan sebagian besar perintah belajar (`lala/instruksi`) memakai voice over yang disiapkan sendiri; selebihnya **sintetis**. Dengarkan dulu, terutama bunyi fonik, sebelum dipakai mengajar. Untuk menggantinya: admin → *Audio & gambar*, lalu **rekam** atau **unggah**. Rekaman baru langsung dipakai di seluruh aplikasi.
 
 Anak mengatur suara dari tombol di kanan atas: volume bicara, volume efek, kecepatan, dan bisu. Volume efek dan bisu berlaku per perangkat. Narasi memakai satu jalur dan menunggu efek selesai, jadi suara tidak bertumpuk. Menu **Suara** (Pojok Suara) berisi huruf, fonik, suku kata, kata, angka, dan latihan berhitung tanpa nilai.
 
