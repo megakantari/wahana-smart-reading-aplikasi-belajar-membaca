@@ -1,1 +1,0 @@
-import{Lt as e,O as t,wt as n,xt as r}from"./boot-ArjMYelL.js";e();var i=t(),a=({skills:e})=>i.jsx(`span`,{className:`mini`,children:e.map((e,t)=>i.jsx(`i`,{className:`lvb`+(e.level??`x`),title:`${n[t].name}: ${e.level===null?`belum dinilai`:r[e.level]}`,children:n[t].short[0]},t))});export{a as t};

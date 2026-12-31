@@ -1,1 +1,0 @@
-import{At as e,Lt as i,O as a,jt as r,t}from"./boot-ArjMYelL.js";import{n}from"./Tutor-fFbIn5XL.js";i();var o=a();t({roles:[`tutor`],router:1,view:i=>o.jsx(r,{children:o.jsx(e,{path:`/tutor/*`,element:o.jsx(n,{...i})})})});
